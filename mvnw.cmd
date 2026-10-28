@@ -79,7 +79,7 @@ if ($env:MVNW_REPOURL) {
 $distributionUrlName = $distributionUrl -replace '^.*/',''
 $distributionUrlNameMain = $distributionUrlName -replace '\.[^.]*$','' -replace '-bin$',''
 
-$MAVEN_M2_PATH = "$HOME/.m2"
+$MAVEN_M2_PATH = if ($env:USERPROFILE) { "$env:USERPROFILE/.m2" } else { "$HOME/.m2" }
 if ($env:MAVEN_USER_HOME) {
   $MAVEN_M2_PATH = "$env:MAVEN_USER_HOME"
 }
@@ -89,10 +89,12 @@ if (-not (Test-Path -Path $MAVEN_M2_PATH)) {
 }
 
 $MAVEN_WRAPPER_DISTS = $null
-if ((Get-Item $MAVEN_M2_PATH).Target[0] -eq $null) {
+$MAVEN_M2_ITEM = Get-Item $MAVEN_M2_PATH
+# Target is null for regular directories; only index it when the path is a symlink.
+if (-not $MAVEN_M2_ITEM.Target -or $MAVEN_M2_ITEM.Target.Count -eq 0) {
   $MAVEN_WRAPPER_DISTS = "$MAVEN_M2_PATH/wrapper/dists"
 } else {
-  $MAVEN_WRAPPER_DISTS = (Get-Item $MAVEN_M2_PATH).Target[0] + "/wrapper/dists"
+  $MAVEN_WRAPPER_DISTS = $MAVEN_M2_ITEM.Target[0] + "/wrapper/dists"
 }
 
 $MAVEN_HOME_PARENT = "$MAVEN_WRAPPER_DISTS/$distributionUrlNameMain"
@@ -103,6 +105,17 @@ if (Test-Path -Path "$MAVEN_HOME" -PathType Container) {
   Write-Verbose "found existing MAVEN_HOME at $MAVEN_HOME"
   Write-Output "MVN_CMD=$MAVEN_HOME/bin/$MVN_CMD"
   exit $?
+}
+
+# Reuse distributions installed by older wrapper scripts, which included "-bin" in this directory name.
+$LEGACY_MAVEN_HOME = "$MAVEN_WRAPPER_DISTS/$distributionUrlNameMain-bin"
+if (Test-Path -Path $LEGACY_MAVEN_HOME -PathType Container) {
+  $CACHED_MAVEN_COMMAND = Get-ChildItem -Path $LEGACY_MAVEN_HOME -Recurse -File -Filter $MVN_CMD -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($CACHED_MAVEN_COMMAND) {
+    Write-Verbose "found existing Maven distribution at $($CACHED_MAVEN_COMMAND.FullName)"
+    Write-Output "MVN_CMD=$($CACHED_MAVEN_COMMAND.FullName)"
+    exit 0
+  }
 }
 
 if (! $distributionUrlNameMain -or ($distributionUrlName -eq $distributionUrlNameMain)) {
