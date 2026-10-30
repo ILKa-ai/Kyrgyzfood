@@ -74,3 +74,4 @@ async function logout() {
 }
 
 api('/api/auth/me').then(setAccount).catch(() => {});
+

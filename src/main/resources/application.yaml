@@ -2,7 +2,7 @@ spring:
   application:
     name: KyrgyzFood
   profiles:
-    default: postgres
+    default: local
   jpa:
     hibernate:
       ddl-auto: update
@@ -30,7 +30,7 @@ spring:
     activate:
       on-profile: local
   datasource:
-    url: jdbc:h2:file:./data/kyrgyzfood;AUTO_SERVER=TRUE
+    url: jdbc:h2:file:./data/kyrgyzfood
     username: sa
     password: ""
     driver-class-name: org.h2.Driver
