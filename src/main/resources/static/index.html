@@ -21,8 +21,8 @@
       <div class="hero-copy">
         <div class="eyebrow"><span></span> KYRGYZFOOD</div>
         <h1>Вкус дома.<br><em>Просто и тепло.</em></h1>
-        <p class="hero-text">Личный кабинет для вашего проекта о кыргызской кухне. Войдите или создайте аккаунт.</p>
-        <div class="hero-actions"><a class="button button-dark" href="#auth">Перейти к аккаунту <span>↓</span></a></div>
+        <p class="hero-text">Откройте для себя любимые блюда кыргызской кухни — с понятными рецептами, составом и калорийностью.</p>
+        <div class="hero-actions"><a class="button button-dark" href="#catalog">Смотреть рецепты <span>↓</span></a></div>
       </div>
       <div class="hero-art" aria-label="KyrgyzFood">
         <div class="hero-art-mark">К</div>
@@ -30,6 +30,12 @@
         <span>Традиции<br>в каждом доме</span>
       </div>
     </section>
+
+    <section class="catalog-section" id="catalog">
+      <div class="catalog-heading"><div><div class="eyebrow"><span></span> НАШИ РЕЦЕПТЫ</div><h2>Вкусные <em>традиции</em></h2><p>Домашние блюда, проверенные временем.</p></div><div class="catalog-tools"><input id="recipe-search" type="search" placeholder="Найти блюдо…" aria-label="Поиск по рецептам"><select id="category-filter" aria-label="Категория"><option value="">Все категории</option></select></div></div>
+      <div id="recipe-grid" class="recipe-grid" aria-live="polite"><p class="catalog-status">Загружаем рецепты…</p></div>
+    </section>
+    <dialog id="recipe-dialog" class="recipe-dialog"><button class="dialog-close" type="button" aria-label="Закрыть">×</button><div id="recipe-detail"></div></dialog>
 
     <section class="auth-section" id="auth">
       <div class="auth-intro"><div class="eyebrow"><span></span> ЛИЧНЫЙ КАБИНЕТ</div><h2>Рады вас <em>видеть</em></h2><p>Войдите в аккаунт или зарегистрируйтесь, чтобы продолжить.</p></div>

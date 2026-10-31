@@ -75,3 +75,37 @@ async function logout() {
 
 api('/api/auth/me').then(setAccount).catch(() => {});
 
+const grid = document.querySelector('#recipe-grid');
+const searchInput = document.querySelector('#recipe-search');
+const categorySelect = document.querySelector('#category-filter');
+const recipeDialog = document.querySelector('#recipe-dialog');
+let recipes = [];
+
+function renderRecipes() {
+  const query = searchInput.value.trim().toLocaleLowerCase('ru');
+  const category = categorySelect.value;
+  const filtered = recipes.filter((recipe) => recipe.name.toLocaleLowerCase('ru').includes(query) && (!category || recipe.category === category));
+  grid.innerHTML = filtered.length ? filtered.map((recipe) => `<button class="recipe-card" type="button" data-recipe-id="${recipe.id}"><img src="${escapeHtml(recipe.imageUrl)}" alt="${escapeHtml(recipe.name)}" loading="lazy"><span class="recipe-card-body"><span class="recipe-category">${escapeHtml(recipe.category)}</span><strong>${escapeHtml(recipe.name)}</strong><span class="recipe-meta">${recipe.calories} ккал <i>·</i> ${recipe.cookingTime} мин</span><span class="recipe-description">${escapeHtml(recipe.description)}</span><span class="recipe-open">Открыть рецепт ↗</span></span></button>`).join('') : '<p class="catalog-status">Ничего не найдено. Попробуйте изменить запрос.</p>';
+  grid.querySelectorAll('[data-recipe-id]').forEach((card) => card.addEventListener('click', () => openRecipe(card.dataset.recipeId)));
+}
+
+async function openRecipe(id) {
+  try {
+    const recipe = await api(`/api/recipes/${id}`);
+    document.querySelector('#recipe-detail').innerHTML = `<img class="detail-image" src="${escapeHtml(recipe.imageUrl)}" alt="${escapeHtml(recipe.name)}"><div class="detail-content"><span class="recipe-category">${escapeHtml(recipe.category)}</span><h2>${escapeHtml(recipe.name)}</h2><p class="detail-description">${escapeHtml(recipe.description)}</p><div class="detail-stats"><span>◷ ${recipe.cookingTime} минут</span><span>♨ ${recipe.calories} ккал на порцию</span><span>♧ ${recipe.servings} порций</span></div><h3>Ингредиенты</h3><ul>${recipe.ingredients.split(/\r?\n/).map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul><h3>Приготовление</h3><ol>${recipe.steps.split(/\r?\n/).map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ol></div>`;
+    recipeDialog.showModal();
+  } catch (error) { grid.innerHTML = `<p class="catalog-status">${escapeHtml(error.message)}</p>`; }
+}
+
+searchInput.addEventListener('input', renderRecipes);
+categorySelect.addEventListener('change', renderRecipes);
+recipeDialog.querySelector('.dialog-close').addEventListener('click', () => recipeDialog.close());
+recipeDialog.addEventListener('click', (event) => { if (event.target === recipeDialog) recipeDialog.close(); });
+api('/api/recipes').then((items) => {
+  recipes = items;
+  [...new Set(items.map((recipe) => recipe.category))].sort((a, b) => a.localeCompare(b, 'ru')).forEach((category) => {
+    const option = document.createElement('option'); option.value = category; option.textContent = category; categorySelect.append(option);
+  });
+  renderRecipes();
+}).catch((error) => { grid.innerHTML = `<p class="catalog-status">Не удалось загрузить рецепты: ${escapeHtml(error.message)}</p>`; });
+
