@@ -14,4 +14,7 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
     @EntityGraph(attributePaths = {"ingredientRows", "stepRows"})
     @Query("select r from Recipe r where r.id = :id")
     Optional<Recipe> findWithDetailsById(@Param("id") Long id);
+
+    @EntityGraph(attributePaths = {"ingredientRows", "stepRows"})
+    Optional<Recipe> findByName(String name);
 }

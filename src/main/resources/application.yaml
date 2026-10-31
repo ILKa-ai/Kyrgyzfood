@@ -2,7 +2,7 @@ spring:
   application:
     name: KyrgyzFood
   profiles:
-    default: local
+    default: postgres
   jpa:
     hibernate:
       ddl-auto: update

@@ -50,6 +50,9 @@ public class Recipe {
         if ((ingredientRows == null || ingredientRows.isEmpty()) && ingredients != null) ingredientRows = lines(ingredients);
         if ((stepRows == null || stepRows.isEmpty()) && steps != null) stepRows = lines(steps);
     }
+    void updateImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
+    }
     public Long getId(){return id;} public String getName(){return name;} public String getCategory(){return category;}
     public String getImageUrl(){return imageUrl;} public String getDescription(){return description;}
     public Integer getCalories(){return calories;} public Integer getCookingTime(){return cookingTime;}
