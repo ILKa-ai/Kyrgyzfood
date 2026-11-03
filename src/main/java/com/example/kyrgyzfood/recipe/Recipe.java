@@ -53,6 +53,20 @@ public class Recipe {
     void updateImageUrl(String imageUrl) {
         this.imageUrl = imageUrl;
     }
+    void updateDetails(String name, String category, String imageUrl, String description, int calories,
+                       int cookingTime, int servings, String ingredients, String steps) {
+        this.name = name;
+        this.category = category;
+        this.imageUrl = imageUrl;
+        this.description = description;
+        this.calories = calories;
+        this.cookingTime = cookingTime;
+        this.servings = servings;
+        this.ingredients = ingredients;
+        this.steps = steps;
+        this.ingredientRows = lines(ingredients);
+        this.stepRows = lines(steps);
+    }
     public Long getId(){return id;} public String getName(){return name;} public String getCategory(){return category;}
     public String getImageUrl(){return imageUrl;} public String getDescription(){return description;}
     public Integer getCalories(){return calories;} public Integer getCookingTime(){return cookingTime;}

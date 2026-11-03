@@ -43,7 +43,7 @@ spring:
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/kyrgyzfood}
     username: ${DB_USERNAME:postgres}
-    password: ${DB_PASSWORD:Assa1982!#}
+    password: ${DB_PASSWORD:1111}
     driver-class-name: org.postgresql.Driver
   jpa:
     database-platform: org.hibernate.dialect.PostgreSQLDialect
