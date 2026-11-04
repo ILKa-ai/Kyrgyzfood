@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f3eb">
+  <title>Вход и регистрация — KyrgyzFood</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="account-page">
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="KyrgyzFood — на главную"><span class="brand-mark">К</span><span>Kyrgyz<span class="brand-accent">Food</span></span></a>
+    <div class="top-actions"><a class="top-cta" id="admin-link" href="/admin.html" hidden>Админ-панель</a><a class="top-cta" id="account-link" href="/account.html">Войти <span>↗</span></a></div>
+  </header>
+  <main class="account-main">
+    <section class="auth-section" id="auth">
+      <div class="auth-intro"><div class="eyebrow"><span></span> ЛИЧНЫЙ КАБИНЕТ</div><h2>Рады вас <em>видеть</em></h2><p>Войдите в аккаунт или зарегистрируйтесь, чтобы продолжить.</p><a class="back-link" href="/">← Вернуться к рецептам</a></div>
+      <div class="auth-card">
+        <div id="account-panel" class="account-panel" hidden></div>
+        <div id="auth-forms">
+          <div class="tabs" role="tablist"><button class="tab active" type="button" data-mode="login">Войти</button><button class="tab" type="button" data-mode="register">Создать аккаунт</button></div>
+          <form id="login-form" class="auth-form">
+            <label>E-mail<input name="email" type="email" autocomplete="email" placeholder="name@example.com" required maxlength="254"></label>
+            <label>Пароль<input name="password" type="password" autocomplete="current-password" placeholder="Ваш пароль" required></label>
+            <button class="button button-dark submit-button" type="submit">Войти в аккаунт <span>↗</span></button>
+          </form>
+          <form id="register-form" class="auth-form" hidden>
+            <label>Ваше имя<input name="name" type="text" autocomplete="name" placeholder="Как к вам обращаться?" required minlength="2" maxlength="100"></label>
+            <label>E-mail<input name="email" type="email" autocomplete="email" placeholder="name@example.com" required maxlength="254"></label>
+            <label>Пароль<input name="password" type="password" autocomplete="new-password" placeholder="Не менее 8 символов" required minlength="8" maxlength="72"></label>
+            <button class="button button-dark submit-button" type="submit">Создать аккаунт <span>↗</span></button>
+          </form>
+          <p class="form-message" id="form-message" role="status" aria-live="polite"></p>
+          <p class="privacy-note">Ваши данные хранятся безопасно и используются только для работы сервиса.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer><a class="brand" href="/"><span class="brand-mark">К</span><span>Kyrgyz<span class="brand-accent">Food</span></span></a><span>© 2026 KyrgyzFood</span></footer>
+  <script src="/app.js?v=3" defer></script>
+</body>
+</html>

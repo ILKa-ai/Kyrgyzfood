@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f3eb">
+  <title>Администрирование — KyrgyzFood</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="admin-page">
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="KyrgyzFood — на главную"><span class="brand-mark">К</span><span>Kyrgyz<span class="brand-accent">Food</span></span></a>
+    <div class="top-actions"><a class="top-cta" href="/">Каталог</a><a class="top-cta" id="account-link" href="/account.html">Войти ↗</a></div>
+  </header>
+  <main class="admin-main">
+    <div class="admin-heading"><div class="eyebrow"><span></span> УПРАВЛЕНИЕ САЙТОМ</div><h1>Панель <em>администратора</em></h1><p id="admin-status" role="status">Проверяем права доступа…</p></div>
+    <section id="admin-content" hidden>
+      <div class="admin-columns">
+        <section class="admin-card">
+          <h2 id="recipe-form-title">Добавить рецепт</h2>
+          <form id="recipe-form" class="admin-form">
+            <label>Название<input name="name" required maxlength="150"></label>
+            <label>Категория<input name="category" required maxlength="80"></label>
+            <label>Ссылка на фото<input name="imageUrl" type="url" required maxlength="500"></label>
+            <label>Описание<textarea name="description" required maxlength="1000" rows="3"></textarea></label>
+            <div class="admin-number-row"><label>Ккал<input name="calories" type="number" min="1" required></label><label>Время, мин<input name="cookingTime" type="number" min="1" required></label><label>Порций<input name="servings" type="number" min="1" required></label></div>
+            <label>Ингредиенты (каждый с новой строки)<textarea name="ingredients" required rows="5"></textarea></label>
+            <label>Шаги приготовления (каждый с новой строки)<textarea name="steps" required rows="5"></textarea></label>
+            <div class="admin-form-actions"><button class="button button-dark" type="submit">Сохранить рецепт</button><button class="button button-light" id="cancel-edit" type="button" hidden>Отмена</button></div>
+          </form>
+        </section>
+        <section class="admin-card">
+          <h2>Рецепты</h2>
+          <div id="recipe-list" class="admin-list">Загружаем…</div>
+        </section>
+      </div>
+      <section class="admin-card admin-users">
+        <h2>Пользователи</h2>
+        <form id="user-search" class="admin-search"><input name="q" type="search" placeholder="Поиск по имени или e-mail"><button class="button button-dark" type="submit">Найти</button></form>
+        <div id="user-list" class="admin-list">Загружаем…</div>
+      </section>
+    </section>
+  </main>
+  <footer><a class="brand" href="/"><span class="brand-mark">К</span><span>Kyrgyz<span class="brand-accent">Food</span></span></a><span>Администрирование</span></footer>
+  <script src="/app.js?v=4" defer></script>
+  <script src="/admin.js?v=1" defer></script>
+</body>
+</html>
