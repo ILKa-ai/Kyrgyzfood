@@ -13,12 +13,12 @@ INSERT INTO recipes (name, category, image_url, description, calories, cooking_t
 
 -- Обновить фото также для рецептов, добавленных предыдущими версиями приложения.
 UPDATE recipes SET image_url = 'https://kyrgyzcore.com/assets/besh-barmak.webp' WHERE name = 'Бешбармак';
-UPDATE recipes SET image_url = 'https://caspiannews.com/media/caspian_news/all_original_photos/1561729711_8347065_1561729703_8829281lagman_2-1024x682.jpg' WHERE name = 'Лагман';
+UPDATE recipes SET image_url = 'https://s00.yaplakal.com/pics/pics_original/4/5/3/4484354.jpg' WHERE name = 'Лагман';
 UPDATE recipes SET image_url = 'https://www.pelago.com/img/products/KG-Kyrgyzstan/plovcooking-tour/5241f2f2-f9c4-4071-adf1-3ed1b0df8a55_plovcooking-tour.jpg' WHERE name = 'Плов по-кыргызски';
 UPDATE recipes SET image_url = 'https://too.kg/en/wp-content/uploads/manty.jpg' WHERE name = 'Манты';
 UPDATE recipes SET image_url = 'https://images.food52.com/UEq0niIo8fwOnAhd17vUJ1XysQM%3D/1000x1000/2bd21d38-8a8a-460a-8157-ed813e8ea526--IMG_7050.jpg' WHERE name = 'Самсы с мясом';
 UPDATE recipes SET image_url = 'https://nomadsland.ch/sites/default/files/styles/blog/public/2023-09/boorsoki.png?itok=uV0GIFod' WHERE name = 'Боорсоки';
 UPDATE recipes SET image_url = 'https://www.super.kg/upload/janylyk/2025/05/soc_1950135198.jpg' WHERE name = 'Куурдак';
 UPDATE recipes SET image_url = 'https://www.triptokyrgyzstan.com/sites/default/files/media/image/shorpo_1.jpg' WHERE name = 'Шорпо';
-UPDATE recipes SET image_url = 'https://concept.kg/media/guests/posts/1478267964130162159.jpg' WHERE name = 'Курут';
+UPDATE recipes SET image_url = 'https://avatars.mds.yandex.net/i?id=6308085f9a993a08e1dc73d9d84cb9d9_l-7545599-images-thumbs&n=13' WHERE name = 'Курут';
 UPDATE recipes SET image_url = 'https://ich.unesco.org/img/photo/src/17656.jpg' WHERE name = 'Максым';
