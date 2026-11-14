@@ -81,7 +81,8 @@ function setAccount(user) {
 function setNutritionMessage(text, isError = false) { const node = document.querySelector('#nutrition-message'); if (node) { node.textContent = text; node.classList.toggle('error', isError); } }
 function renderCalculation(result) {
   const node = document.querySelector('#calculation-result'); if (!node || !result) return;
-  node.innerHTML = `<div class="result-bmi"><strong>${result.bmi}</strong><span>ИМТ · ${escapeHtml(result.bmiCategory)}</span></div><dl><div><dt>Базовый обмен</dt><dd>${result.basalMetabolism} ккал</dd></div><div><dt>Суточная потребность</dt><dd>${result.dailyCalories} ккал</dd></div><div><dt>Диапазон с учётом цели</dt><dd>${result.recommendedMin}–${result.recommendedMax} ккал</dd></div><div><dt>Ориентир на приём пищи</dt><dd>${result.mealCalories} ккал</dd></div></dl>`;
+  const goalNames = { LOSE: 'похудение', MAINTAIN: 'поддержание веса', GAIN: 'набор веса' };
+  node.innerHTML = `<div class="result-bmi"><strong>${result.bmi}</strong><span>ИМТ · ${escapeHtml(result.bmiCategory)}</span></div><dl><div><dt>Базовый обмен</dt><dd>${result.basalMetabolism} ккал</dd></div><div><dt>Поддержание текущего веса</dt><dd>${result.dailyCalories} ккал/день</dd></div><div><dt>Цель: ${escapeHtml(goalNames[result.goal] || 'питание')}</dt><dd>${result.recommendedMin}–${result.recommendedMax} ккал/день</dd></div><div><dt>Ориентир на один приём пищи</dt><dd>${result.mealCalories} ккал</dd></div></dl>`;
 }
 document.querySelectorAll('.tab').forEach((tab) => tab.addEventListener('click', () => {
   document.querySelectorAll('.tab').forEach((item) => item.classList.toggle('active', item === tab));

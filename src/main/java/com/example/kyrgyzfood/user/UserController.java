@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.ObjectMapper;
@@ -53,14 +54,7 @@ public class UserController {
     @PostMapping("/calculate")
     public NutritionDtos.ProfileResponse calculate(Authentication authentication, @RequestBody NutritionDtos.CalculationRequest input) throws Exception {
         validate(input);
-        double height = input.heightCm() / 100.0;
-        double bmi = input.weightKg() / (height * height);
-        double bmr = 10 * input.weightKg() + 6.25 * input.heightCm() - 5 * input.age() + (input.gender() == Gender.MALE ? 5 : -161);
-        double factor = switch (input.activityLevel()) { case "LIGHT" -> 1.375; case "MODERATE" -> 1.55; case "HIGH" -> 1.725; case "VERY_HIGH" -> 1.9; default -> 1.2; };
-        double daily = bmr * factor;
-        int min = (int)Math.round(daily * (input.nutritionGoal().equals("LOSE") ? .80 : input.nutritionGoal().equals("GAIN") ? 1.10 : .95));
-        int max = (int)Math.round(daily * (input.nutritionGoal().equals("LOSE") ? .90 : input.nutritionGoal().equals("GAIN") ? 1.20 : 1.05));
-        var result = new NutritionDtos.CalculationResult(round(bmi, 1), bmi < 18.5 ? "Недостаточная масса" : bmi < 25 ? "Норма" : bmi < 30 ? "Избыточная масса" : "Ожирение", Math.round(bmr), Math.round(daily), min, max, (int)Math.round(daily * .30), input.nutritionGoal());
+        var result = NutritionCalculator.calculate(input);
         AppUser user = authService.findByEmail(authentication.getName());
         user.updateNutrition(input.gender(), input.age(), input.heightCm(), input.weightKg(), input.activityLevel(), input.nutritionGoal(), user.getPreferredCategories(), user.getExcludedIngredients(), user.getMaxCookingTime());
         user.setLastCalculation(mapper.writeValueAsString(result));
@@ -68,7 +62,7 @@ public class UserController {
     }
 
     @GetMapping("/recommendations")
-    public List<RecipeResponse> recommendations(Authentication authentication) {
+    public List<RecipeResponse> recommendations(Authentication authentication, @RequestParam(defaultValue = "0") int offset) {
         AppUser user = authService.findByEmail(authentication.getName());
         int target = 450;
         if (user.getLastCalculation() != null) {
@@ -78,12 +72,14 @@ public class UserController {
         final int caloriesTarget = target;
         var excluded = tokens(user.getExcludedIngredients());
         var categories = tokens(user.getPreferredCategories());
-        return recipes.list().stream()
+        var candidates = recipes.list().stream()
                 .filter(r -> user.getMaxCookingTime() == null || r.cookingTime() <= user.getMaxCookingTime())
                 .filter(r -> excluded.stream().noneMatch(term -> (r.name()+" "+r.ingredients()+" "+r.description()).toLowerCase(Locale.ROOT).contains(term)))
                 .filter(r -> categories.isEmpty() || categories.contains(r.category().toLowerCase(Locale.ROOT)))
-                .sorted(java.util.Comparator.comparingInt(r -> Math.abs(r.calories() - caloriesTarget)))
-                .limit(6).toList();
+                .sorted(java.util.Comparator.comparingInt((RecipeResponse r) -> Math.abs(r.calories() - caloriesTarget)).thenComparing(RecipeResponse::name))
+                .toList();
+        if (offset < 0) throw bad("Смещение списка не может быть отрицательным");
+        return candidates.stream().skip(offset).limit(6).toList();
     }
 
     private NutritionDtos.ProfileResponse response(AppUser u) throws Exception {
@@ -97,5 +93,4 @@ public class UserController {
     private ResponseStatusException bad(String text) { return new ResponseStatusException(HttpStatus.BAD_REQUEST, text); }
     private String clean(String value) { return value == null ? null : value.trim(); }
     private List<String> tokens(String value) { return value == null || value.isBlank() ? List.of() : java.util.Arrays.stream(value.split("[,;\\n]")).map(String::trim).filter(s -> !s.isEmpty()).map(s -> s.toLowerCase(Locale.ROOT)).toList(); }
-    private double round(double value, int digits) { double p = Math.pow(10, digits); return Math.round(value * p) / p; }
 }
