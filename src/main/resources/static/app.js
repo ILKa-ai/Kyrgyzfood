@@ -11,10 +11,16 @@ function showMessage(text, isError = false) {
 }
 
 async function api(path, options = {}) {
+  const method = (options.method || 'GET').toUpperCase();
+  const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method) && !path.startsWith('/api/auth/')) {
+    const csrf = await fetch('/api/auth/csrf', { credentials: 'same-origin' }).then((response) => response.ok ? response.json() : null);
+    if (csrf) headers[csrf.headerName] = csrf.token;
+  }
   const response = await fetch(path, {
     credentials: 'same-origin',
     ...options,
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }
+    headers
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(payload.detail || payload.message || 'Не удалось выполнить запрос. Попробуйте ещё раз.');
@@ -39,10 +45,44 @@ function setAccount(user) {
   if (!forms || !accountPanel) return;
   forms.hidden = true;
   accountPanel.hidden = false;
-  accountPanel.innerHTML = `<div class="account-mark">✓</div><h3>Рады видеть, ${escapeHtml(user.name)}!</h3><p>${escapeHtml(user.email)}</p><p>Роль: ${user.role === 'ADMIN' ? 'администратор' : 'пользователь'}</p><button class="button button-dark" id="logout-button" type="button">Выйти из аккаунта <span>↗</span></button>`;
+  document.querySelector('.auth-section')?.classList.add('account-signed-in');
+  accountPanel.innerHTML = `<div class="account-welcome"><div><div class="eyebrow"><span></span> ЛИЧНЫЙ КАБИНЕТ</div><h2>Рады видеть, <em>${escapeHtml(user.name)}</em></h2><p>${escapeHtml(user.email)} · ${user.role === 'ADMIN' ? 'администратор' : 'пользователь'}</p></div><button class="button button-light" id="logout-button" type="button">Выйти</button></div>
+    <div class="nutrition-layout"><section class="nutrition-card"><h3>Ваши параметры</h3><p class="nutrition-help">Заполните данные для расчёта нормы и персональных рекомендаций.</p>
+    <form id="nutrition-form" class="nutrition-form">
+      <label>Пол<select name="gender" required><option value="FEMALE">Женский</option><option value="MALE">Мужской</option></select></label>
+      <label>Возраст, лет<input name="age" type="number" min="18" max="80" required></label><label>Рост, см<input name="heightCm" type="number" min="100" max="250" required></label><label>Вес, кг<input name="weightKg" type="number" min="30" max="300" step="0.1" required></label>
+      <label class="wide">Активность<select name="activityLevel"><option value="LOW">Минимальная — сидячий образ жизни</option><option value="LIGHT">Низкая — тренировки 1–3 раза в неделю</option><option value="MODERATE">Средняя — тренировки 3–5 раз в неделю</option><option value="HIGH">Высокая — тренировки 6–7 раз в неделю</option><option value="VERY_HIGH">Очень высокая — тяжёлый труд или две тренировки в день</option></select></label>
+      <label class="wide">Цель питания<select name="nutritionGoal"><option value="LOSE">Похудение</option><option value="MAINTAIN">Поддержание веса</option><option value="GAIN">Набор веса</option></select></label>
+      <label class="wide">Любимые категории (через запятую)<input name="preferredCategories" placeholder="Например: первые блюда, выпечка"></label>
+      <label class="wide">Исключить ингредиенты (через запятую)<input name="excludedIngredients" placeholder="Например: баранина, лук"></label>
+      <label class="wide">Максимальное время приготовления, мин<input name="maxCookingTime" type="number" min="1" max="600" placeholder="Без ограничения"></label>
+      <div class="nutrition-actions wide"><button class="button button-dark" type="submit">Сохранить параметры</button><button class="button button-light" id="calculate-button" type="button">Рассчитать ИМТ и калории</button></div>
+      <p id="nutrition-message" class="form-message wide" aria-live="polite"></p>
+    </form></section><section class="nutrition-card"><h3>Последний расчёт</h3><div id="calculation-result" class="calculation-result"><p>Заполните параметры и нажмите «Рассчитать ИМТ и калории».</p></div><p class="medical-note">Расчёты носят ознакомительный характер и не являются медицинской рекомендацией. При наличии заболеваний или особых диет проконсультируйтесь с врачом.</p>
+    <div class="recommendations-cta"><div><strong>Подобрать блюда для вас</strong><p>Рекомендации учитывают вашу цель, калорийность и ограничения.</p></div><a class="button button-dark" href="/recommendations.html">Мои рекомендации <span>↗</span></a></div></section></div>
+    <button class="button button-light logout-bottom" id="logout-bottom" type="button">Выйти из аккаунта</button>`;
   accountPanel.querySelector('#logout-button').addEventListener('click', logout);
+  accountPanel.querySelector('#logout-bottom').addEventListener('click', logout);
+  const form = accountPanel.querySelector('#nutrition-form');
+  const fields = ['gender','age','heightCm','weightKg','activityLevel','nutritionGoal','preferredCategories','excludedIngredients','maxCookingTime'];
+  fields.forEach((key) => { if (user[key] !== null && user[key] !== undefined) form.elements[key].value = user[key]; });
+  if (user.lastCalculation) renderCalculation(user.lastCalculation);
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    try { const body = Object.fromEntries(new FormData(form)); ['age','heightCm','maxCookingTime'].forEach(k => body[k] = body[k] ? Number(body[k]) : null); body.weightKg = body.weightKg ? Number(body.weightKg) : null; await api('/api/user/profile', { method: 'PUT', body: JSON.stringify(body) }); setNutritionMessage('Параметры сохранены.'); }
+    catch (error) { setNutritionMessage(error.message, true); }
+  });
+  accountPanel.querySelector('#calculate-button').addEventListener('click', async () => {
+    try { const body = Object.fromEntries(new FormData(form)); ['age','heightCm'].forEach(k => body[k] = Number(body[k])); body.weightKg = Number(body.weightKg); const updated = await api('/api/user/calculate', { method: 'POST', body: JSON.stringify(body) }); Object.assign(user, updated); fields.forEach(k => { if (updated[k] !== null && updated[k] !== undefined) form.elements[k].value = updated[k]; }); renderCalculation(updated.lastCalculation); setNutritionMessage('Расчёт сохранён в личном кабинете.'); }
+    catch (error) { setNutritionMessage(error.message, true); }
+  });
 }
 
+function setNutritionMessage(text, isError = false) { const node = document.querySelector('#nutrition-message'); if (node) { node.textContent = text; node.classList.toggle('error', isError); } }
+function renderCalculation(result) {
+  const node = document.querySelector('#calculation-result'); if (!node || !result) return;
+  node.innerHTML = `<div class="result-bmi"><strong>${result.bmi}</strong><span>ИМТ · ${escapeHtml(result.bmiCategory)}</span></div><dl><div><dt>Базовый обмен</dt><dd>${result.basalMetabolism} ккал</dd></div><div><dt>Суточная потребность</dt><dd>${result.dailyCalories} ккал</dd></div><div><dt>Диапазон с учётом цели</dt><dd>${result.recommendedMin}–${result.recommendedMax} ккал</dd></div><div><dt>Ориентир на приём пищи</dt><dd>${result.mealCalories} ккал</dd></div></dl>`;
+}
 document.querySelectorAll('.tab').forEach((tab) => tab.addEventListener('click', () => {
   document.querySelectorAll('.tab').forEach((item) => item.classList.toggle('active', item === tab));
   const registering = tab.dataset.mode === 'register';
@@ -54,13 +94,15 @@ document.querySelectorAll('.tab').forEach((tab) => tab.addEventListener('click',
 document.querySelector('#login-form')?.addEventListener('submit', async (event) => {
   event.preventDefault();
   const button = event.currentTarget.querySelector('button');
+  const originalText = button.textContent;
   button.disabled = true;
+  button.textContent = 'Входим…';
   try {
     const data = Object.fromEntries(new FormData(event.currentTarget));
     await api('/api/auth/login', { method: 'POST', body: JSON.stringify(data) });
     window.location.assign('/');
-  } catch (error) { showMessage(error.message, true); }
-  finally { button.disabled = false; }
+  } catch (error) { showMessage(error.message === 'Failed to fetch' ? 'Не удалось связаться с сервером. Убедитесь, что приложение запущено, и попробуйте ещё раз.' : error.message, true); }
+  finally { button.disabled = false; button.textContent = originalText; }
 });
 
 document.querySelector('#register-form')?.addEventListener('submit', async (event) => {

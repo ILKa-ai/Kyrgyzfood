@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f3eb">
+  <title>Рекомендации блюд — KyrgyzFood</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="recommendations-page">
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="KyrgyzFood — на главную"><span class="brand-mark">К</span><span>Kyrgyz<span class="brand-accent">Food</span></span></a>
+    <div class="top-actions"><a class="top-cta" id="admin-link" href="/admin.html" hidden>Админ-панель</a><a class="top-cta" id="account-link" href="/account.html">Войти <span>↗</span></a></div>
+  </header>
+  <main class="recommendations-main">
+    <div class="recommendations-back"><a class="back-link" href="/account.html">← Личный кабинет</a></div>
+    <section class="recommendations-intro">
+      <div class="eyebrow"><span></span> ПОДБОР ПО ПРАВИЛАМ</div>
+      <h1>Блюда <em>для вас</em></h1>
+      <p>Подбор учитывает вашу цель питания, ориентир калорийности одного приёма пищи и ограничения по ингредиентам и времени.</p>
+      <div class="recommendation-controls"><button class="button button-light" id="reload-recommendations" type="button">Обновить подбор</button><a class="button button-dark" href="/account.html">Изменить параметры <span>↗</span></a></div>
+    </section>
+    <p id="recommendation-status" class="recommendation-status" role="status" aria-live="polite">Подбираем блюда…</p>
+    <section id="recommendation-grid" class="recommendation-grid" aria-live="polite"></section>
+  </main>
+  <footer><a class="brand" href="/"><span class="brand-mark">К</span><span>Kyrgyz<span class="brand-accent">Food</span></span></a><span>© 2026 KyrgyzFood</span></footer>
+  <script src="/app.js?v=6" defer></script>
+  <script src="/recommendations.js?v=1" defer></script>
+</body>
+</html>

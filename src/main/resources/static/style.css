@@ -154,6 +154,63 @@ footer .brand-mark { width: 26px; height: 26px; font-size: 16px; }
 .admin-user-head { color: var(--muted); font-weight: 700; }
 .form-message.error, .admin-heading p.error { color: #a44638; }
 
+.account-signed-in { max-width: 1100px; display: block; padding-top: 35px; padding-bottom: 60px; }
+.account-signed-in .auth-intro { display: none; }
+.account-signed-in .auth-card { padding: 28px; }
+.account-welcome { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 4px 0 24px; border-bottom: 1px solid var(--line); }
+.account-welcome h2 { margin: 12px 0 5px; font: 700 30px Manrope, sans-serif; }
+.account-welcome h2 em { color: var(--olive); font: 400 1em Georgia, serif; }
+.account-welcome p, .nutrition-help { color: var(--muted); font-size: 12px; }
+.nutrition-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; padding-top: 22px; text-align: left; }
+.nutrition-card { min-width: 0; padding: 22px; border: 1px solid var(--line); border-radius: 10px; background: #fffefa; }
+.nutrition-card h3 { margin: 0 0 8px; font: 700 18px Manrope, sans-serif; }
+.nutrition-help { margin: 0 0 17px; line-height: 1.6; }
+.nutrition-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.nutrition-form label { display: grid; gap: 6px; color: #55564d; font-size: 11px; font-weight: 700; }
+.nutrition-form input, .nutrition-form select { width: 100%; min-width: 0; height: 39px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: white; color: var(--ink); font: 11px "DM Sans", sans-serif; }
+.nutrition-form .wide { grid-column: 1/-1; }
+.nutrition-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.nutrition-actions .button { font-size: 10px; }
+.calculation-result>p, .recommendation-list>p { color: var(--muted); font-size: 12px; line-height: 1.6; }
+.result-bmi { display: flex; align-items: center; gap: 13px; padding: 13px; border-radius: 8px; background: #eef0e6; color: var(--olive-dark); }
+.result-bmi strong { font: 700 32px Manrope, sans-serif; }
+.result-bmi span { font-size: 11px; font-weight: 700; }
+.calculation-result dl { margin: 13px 0; }
+.calculation-result dl>div { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 11px; }
+.calculation-result dt { color: var(--muted); }
+.calculation-result dd { margin: 0; text-align: right; font-weight: 700; }
+.medical-note { padding: 10px; border-left: 2px solid #d68a58; background: #faf5ed; color: #777367; font-size: 10px; line-height: 1.6; }
+.recommendation-heading { display: flex; align-items: center; justify-content: space-between; margin-top: 20px; }
+.recommendation-item { display: grid; grid-template-columns: 1fr auto; gap: 5px 9px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.recommendation-item strong { font-size: 12px; }
+.recommendation-item span, .recommendation-item small { color: var(--muted); font-size: 10px; }
+.recommendation-item small { grid-column: 1/-1; color: var(--olive); }
+.logout-bottom { margin-top: 18px; }
+.recommendations-cta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 22px; padding: 16px; border-radius: 8px; background: #f1f1e9; }
+.recommendations-cta strong { font: 700 13px Manrope, sans-serif; }
+.recommendations-cta p { margin: 5px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+.recommendations-main { width: min(1040px, 100%); flex: 1; margin: 0 auto; padding: 36px 28px 72px; }
+.recommendations-page { min-height: 100vh; display: flex; flex-direction: column; }
+.recommendations-back { margin-bottom: 38px; }
+.recommendations-intro { max-width: 690px; margin-bottom: 32px; }
+.recommendations-intro h1 { margin: 15px 0 10px; font: 700 clamp(38px, 5vw, 56px)/1.1 Manrope, sans-serif; letter-spacing: -2px; }
+.recommendations-intro h1 em { color: var(--olive); font: 400 1em Georgia, serif; }
+.recommendations-intro>p { max-width: 570px; color: var(--muted); font-size: 13px; line-height: 1.7; }
+.recommendation-controls { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 20px; }
+.recommendation-status { min-height: 20px; margin: 0 0 17px; color: var(--muted); font-size: 12px; }
+.recommendation-status a { color: var(--olive-dark); font-weight: 700; }
+.recommendation-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.recommendation-card { overflow: hidden; border: 1px solid var(--line); border-radius: 11px; background: var(--white); }
+.recommendation-card>img { display: block; width: 100%; height: 210px; object-fit: cover; background: #e9e7dc; }
+.recommendation-card-body { padding: 19px; }
+.recommendation-card h2 { margin: 8px 0; font: 700 20px Manrope, sans-serif; }
+.recommendation-card-body>p { min-height: 38px; color: var(--muted); font-size: 11px; line-height: 1.6; }
+.recommendation-stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.recommendation-stats span { padding: 8px 10px; border-radius: 20px; background: #f1f1e9; color: var(--olive-dark); font-size: 10px; font-weight: 700; }
+.recommendation-card details { border-top: 1px solid var(--line); padding-top: 12px; color: var(--muted); font-size: 11px; line-height: 1.7; }
+.recommendation-card summary { color: var(--olive-dark); font-weight: 700; cursor: pointer; }
+.recommendation-card details p { margin-bottom: 0; }
+
 @media (max-width: 700px) {
   .topbar { height: 66px; padding: 0 18px; }
   .hero { min-height: auto; margin: 0; padding: 48px 20px 30px; grid-template-columns: 1fr; gap: 28px; }
@@ -173,6 +230,15 @@ footer .brand-mark { width: 26px; height: 26px; font-size: 16px; }
   .detail-content h2 { font-size: 27px; }
   .auth-intro h2 { font-size: 32px; }
   .auth-card { padding: 21px; }
+  .account-signed-in { padding: 22px 16px 45px; }
+  .account-signed-in .auth-card { padding: 18px; }
+  .nutrition-layout { grid-template-columns: 1fr; }
+  .nutrition-card { padding: 17px; }
+  .recommendations-main { padding: 26px 20px 50px; }
+  .recommendations-back { margin-bottom: 26px; }
+  .recommendation-grid { grid-template-columns: 1fr; }
+  .recommendations-cta { align-items: flex-start; flex-direction: column; }
+  .account-welcome { align-items: flex-start; }
   .admin-main { padding: 28px 18px 50px; }
   .admin-columns { grid-template-columns: 1fr; }
   .admin-card { padding: 18px; }
