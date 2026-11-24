@@ -200,10 +200,43 @@ if (grid) {
     grid.querySelectorAll('[data-recipe-id]').forEach((card) => card.addEventListener('click', () => openRecipe(card.dataset.recipeId)));
   }
 
+  function scaleIngredient(line, people, baseServings) {
+    const match = line.match(/^(.+?)\s*[—–-]\s*(\d+(?:[.,]\d+)?|½|¼|¾|⅓|⅔)\s*(.*)$/u);
+    if (!match || !baseServings) return line;
+
+    const fractions = { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3 };
+    const amount = fractions[match[2]] ?? Number(match[2].replace(',', '.'));
+    const unit = match[3];
+    let scaled = amount * people / baseServings;
+    const isCountable = /шт\.?|штук|головк|зубчик|пучок|яиц/u.test(unit.toLocaleLowerCase('ru'));
+    scaled = isCountable ? Math.round(scaled * 2) / 2 : Math.round(scaled * 10) / 10;
+    const formatted = scaled.toLocaleString('ru-RU', { maximumFractionDigits: 1 });
+    return `${match[1]} — ${formatted}${unit ? ` ${unit}` : ''}`;
+  }
+
+  function renderIngredients(recipe, people) {
+    const ingredientsList = document.querySelector('#recipe-ingredients');
+    ingredientsList.innerHTML = recipe.ingredients.split(/\r?\n/)
+      .map((line) => `<li>${escapeHtml(scaleIngredient(line, people, Number(recipe.servings)))}</li>`)
+      .join('');
+  }
+
   async function openRecipe(id) {
     try {
       const recipe = await api(`/api/recipes/${id}`);
-      document.querySelector('#recipe-detail').innerHTML = `<img class="detail-image" src="${escapeHtml(recipe.imageUrl)}" alt="${escapeHtml(recipe.name)}"><div class="detail-content"><span class="recipe-category">${escapeHtml(recipe.category)}</span><h2>${escapeHtml(recipe.name)}</h2><p class="detail-description">${escapeHtml(recipe.description)}</p><div class="detail-stats"><span>◷ ${recipe.cookingTime} минут</span><span>♨ ${recipe.calories} ккал на порцию</span><span>♧ ${recipe.servings} порций</span></div><h3>Ингредиенты</h3><ul>${recipe.ingredients.split(/\r?\n/).map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul><h3>Приготовление</h3><ol>${recipe.steps.split(/\r?\n/).map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ol></div>`;
+      document.querySelector('#recipe-detail').innerHTML = `<img class="detail-image" src="${escapeHtml(recipe.imageUrl)}" alt="${escapeHtml(recipe.name)}"><div class="detail-content"><span class="recipe-category">${escapeHtml(recipe.category)}</span><h2>${escapeHtml(recipe.name)}</h2><p class="detail-description">${escapeHtml(recipe.description)}</p><div class="detail-stats"><span>◷ ${recipe.cookingTime} минут</span><span>♨ ${recipe.calories} ккал на порцию</span></div><label class="servings-control" for="servings-input">Количество людей<input id="servings-input" type="number" min="1" max="50" step="1" value="${recipe.servings}" inputmode="numeric"><small>Базовый рецепт рассчитан на ${recipe.servings} порций</small></label><h3>Ингредиенты</h3><ul id="recipe-ingredients"></ul><p id="servings-error" class="servings-error" role="status" aria-live="polite"></p><h3>Приготовление</h3><ol>${recipe.steps.split(/\r?\n/).map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ol></div>`;
+      renderIngredients(recipe, Number(recipe.servings));
+      document.querySelector('#servings-input').addEventListener('input', (event) => {
+        const input = event.currentTarget;
+        const people = Number(input.value);
+        const error = document.querySelector('#servings-error');
+        if (!Number.isInteger(people) || people < 1 || people > 50) {
+          error.textContent = 'Введите целое число от 1 до 50.';
+          return;
+        }
+        error.textContent = '';
+        renderIngredients(recipe, people);
+      });
       recipeDialog.showModal();
     } catch (error) { grid.innerHTML = `<p class="catalog-status">${escapeHtml(error.message)}</p>`; }
   }
