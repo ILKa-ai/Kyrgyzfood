@@ -242,3 +242,51 @@ footer .brand-mark { width: 26px; height: 26px; font-size: 16px; }
   .top-cta { padding: 9px 11px; }
   footer { padding: 14px 20px; }
 }
+
+/* Meal planner */
+.hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.account-nutrition-links { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 12px; }
+.meal-plan-page { min-height: 100vh; display: flex; flex-direction: column; }
+.meal-plan-main { width: min(100% - 48px, 1000px); margin: 0 auto; padding: 14px 0 70px; flex: 1; }
+.plan-intro { margin: 34px 0 26px; }
+.plan-intro h1 { margin: 13px 0 10px; font: 700 clamp(36px,5vw,50px)/1.12 Manrope,sans-serif; letter-spacing: -2px; }
+.plan-intro h1 em { color: var(--olive); font: 400 1em Georgia,serif; letter-spacing: -1.5px; }
+.plan-intro>p { max-width: 560px; color: var(--muted); font-size: 14px; line-height: 1.7; }
+.plan-builder,.plan-day,.shopping-card { padding: 25px; border: 1px solid var(--line); border-radius: 12px; background: var(--white); }
+.plan-builder-heading,.section-heading,.plan-day-heading,.shopping-heading { display:flex; align-items:center; justify-content:space-between; gap:18px; }
+.step-label { color:var(--olive); font-size:9px; font-weight:700; letter-spacing:1.5px; }
+.plan-builder-heading h2,.section-heading h2,.shopping-heading h2 { margin:7px 0 0; font:700 23px Manrope,sans-serif; letter-spacing:-.7px; }
+.plan-badge { padding:8px 12px; border-radius:20px; background:#eef0e6; color:var(--olive-dark); font-size:11px; font-weight:700; }
+.plan-form { display:grid; grid-template-columns:1fr 1fr auto; align-items:end; gap:14px; margin-top:23px; }
+.plan-form label { display:grid; gap:7px; color:#55564d; font-size:11px; font-weight:700; }
+.plan-form input,.plan-form select,.meal-card select { width:100%; min-width:0; height:43px; padding:0 12px; border:1px solid #e3e1d8; border-radius:6px; outline:none; background:var(--white); color:var(--ink); font:12px "DM Sans",sans-serif; }
+.plan-form input:focus,.plan-form select:focus,.meal-card select:focus { border-color:#98a17c; }
+.plan-form>.button { height:43px; white-space:nowrap; }
+.split-legend { display:flex; flex-wrap:wrap; gap:11px 21px; margin-top:23px; padding-top:18px; border-top:1px solid var(--line); }
+.split-legend>span { display:flex; align-items:center; gap:7px; color:#626358; font-size:11px; }
+.split-legend b { color:var(--ink); }
+.split-dot { width:8px; height:8px; border-radius:50%; background:#dbab6e; }
+.split-dot.lunch { background:#81936a; }.split-dot.dinner { background:#7d8397; }.split-dot.snack { background:#c98d73; }
+.plan-status,.shopping-status { min-height:16px; margin:14px 0 0; color:var(--muted); font-size:11px; }
+.saved-plans,.plan-result { margin-top:32px; }
+.saved-plans-list { display:grid; gap:8px; margin-top:14px; }
+.saved-plans-note { margin:8px 0 0; color:var(--muted); font-size:11px; }
+.saved-plan-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:13px 16px; border:1px solid var(--line); border-radius:9px; background:var(--white); }
+.saved-plan-open { display:grid; gap:5px; flex:1; border:0; background:none; text-align:left; cursor:pointer; }
+.saved-plan-open strong { font:700 13px Manrope,sans-serif; }.saved-plan-open span { color:var(--muted); font-size:10px; }
+.saved-plan-delete { width:32px; height:32px; border:0; border-radius:50%; background:#f5f3eb; color:#777; font-size:20px; cursor:pointer; }
+.plan-result>.section-heading { margin-bottom:15px; }
+.daily-plan-list { display:grid; gap:14px; }
+.plan-day-heading { margin-bottom:17px; }.plan-day-heading h3 { margin:5px 0 0; font:700 17px Manrope,sans-serif; }.plan-day-heading>strong { color:var(--olive-dark); font-size:12px; }.plan-day-heading small { color:var(--muted); font-size:10px; font-weight:500; }
+.meal-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+.meal-card { min-width:0; padding:13px; border:1px solid var(--line); border-radius:9px; background:#fffefa; }
+.meal-card-top { display:flex; align-items:flex-start; justify-content:space-between; gap:6px; margin-bottom:12px; }.meal-card-top>div { display:grid; gap:4px; }.meal-name { font-size:12px; font-weight:700; }.meal-target { color:var(--muted); font-size:10px; }.meal-icon { width:26px; height:26px; display:grid; place-items:center; border-radius:50%; background:#f4eddc; color:#aa7b37; }.meal-icon.lunch { background:#edf0e7; color:var(--olive); }.meal-icon.dinner { background:#ececf0; color:#6d7185; }.meal-icon.snack { background:#f5e9e3; color:#b57153; }
+.meal-card select { height:auto; min-height:40px; padding:8px; font-size:10px; }
+.meal-scaled { margin:9px 0 0; color:var(--muted); font-size:10px; line-height:1.5; }
+.meal-recipe-link { display:inline-block; margin-top:9px; color:var(--olive-dark); font-size:10px; font-weight:700; }
+.meal-recipe-link:hover { text-decoration:underline; }
+.shopping-card { margin-top:20px; }.shopping-heading { align-items:flex-start; }.shopping-heading p { margin:7px 0 0; color:var(--muted); font-size:11px; }
+.shopping-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px 24px; margin:19px 0 0; padding:0; list-style:none; }.shopping-list li { padding:8px 0; border-bottom:1px solid var(--line); color:#55564d; font-size:11px; line-height:1.5; }.shopping-list li::before { content:"□"; margin-right:8px; color:var(--olive); }
+.sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+@media(max-width:760px) { .meal-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }.plan-form { grid-template-columns:1fr 1fr; }.plan-form>.button { grid-column:1/-1; }.meal-plan-main { width:min(100% - 36px,1000px); } }
+@media(max-width:480px) { .plan-builder,.plan-day,.shopping-card { padding:17px; }.meal-grid { grid-template-columns:1fr; }.plan-form { grid-template-columns:1fr; }.plan-form>.button { grid-column:auto; }.shopping-heading { flex-direction:column; }.shopping-list { grid-template-columns:1fr; }.plan-day-heading { align-items:flex-start; flex-direction:column; gap:8px; }.split-legend { gap:11px 14px; } }

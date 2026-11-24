@@ -59,7 +59,7 @@ function setAccount(user) {
       <div class="nutrition-actions wide"><button class="button button-dark" type="submit">Сохранить параметры</button><button class="button button-light" id="calculate-button" type="button">Рассчитать ИМТ и калории</button></div>
       <p id="nutrition-message" class="form-message wide" aria-live="polite"></p>
     </form></section><section class="nutrition-card"><h3>Последний расчёт</h3><div id="calculation-result" class="calculation-result"><p>Заполните параметры и нажмите «Рассчитать ИМТ и калории».</p></div><p class="medical-note">Расчёты носят ознакомительный характер и не являются медицинской рекомендацией. При наличии заболеваний или особых диет проконсультируйтесь с врачом.</p>
-    <div class="recommendations-cta"><div><strong>Подобрать блюда для вас</strong><p>Рекомендации учитывают вашу цель, калорийность и ограничения.</p></div><a class="button button-dark" href="/recommendations.html">Мои рекомендации <span>↗</span></a></div></section></div>
+    <div class="recommendations-cta"><div><strong>Подобрать блюда для вас</strong><p>Рекомендации учитывают вашу цель, калорийность и ограничения.</p></div><div class="account-nutrition-links"><a class="button button-dark" href="/recommendations.html">Мои рекомендации <span>↗</span></a><a class="button button-light" href="/meal-plan.html">Рацион на неделю <span>↗</span></a></div></div></section></div>
     <button class="button button-light logout-bottom" id="logout-bottom" type="button">Выйти из аккаунта</button>`;
   accountPanel.querySelector('#logout-button').addEventListener('click', logout);
   accountPanel.querySelector('#logout-bottom').addEventListener('click', logout);
@@ -219,6 +219,7 @@ if (grid) {
       const option = document.createElement('option'); option.value = category; option.textContent = category; categorySelect.append(option);
     });
     renderRecipes();
+    const linkedRecipe = new URLSearchParams(window.location.search).get('recipe');
+    if (linkedRecipe && /^\d+$/.test(linkedRecipe)) openRecipe(linkedRecipe);
   }).catch((error) => { grid.innerHTML = `<p class="catalog-status">Не удалось загрузить рецепты: ${escapeHtml(error.message)}</p>`; });
 }
-
