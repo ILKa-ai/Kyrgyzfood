@@ -59,7 +59,7 @@ function setAccount(user) {
       <div class="nutrition-actions wide"><button class="button button-dark" type="submit">Сохранить параметры</button><button class="button button-light" id="calculate-button" type="button">Рассчитать ИМТ и калории</button></div>
       <p id="nutrition-message" class="form-message wide" aria-live="polite"></p>
     </form></section><section class="nutrition-card"><h3>Последний расчёт</h3><div id="calculation-result" class="calculation-result"><p>Заполните параметры и нажмите «Рассчитать ИМТ и калории».</p></div><p class="medical-note">Расчёты носят ознакомительный характер и не являются медицинской рекомендацией. При наличии заболеваний или особых диет проконсультируйтесь с врачом.</p>
-    <div class="recommendations-cta"><div><strong>Подобрать блюда для вас</strong><p>Рекомендации учитывают вашу цель, калорийность и ограничения.</p></div><a class="button button-dark" href="/recommendations.html">Мои рекомендации <span>↗</span></a></div></section></div>
+    <div class="recommendations-cta"><div><strong>Подобрать блюда для вас</strong><p>Рекомендации учитывают вашу цель, калорийность и ограничения.</p></div><div class="account-nutrition-links"><a class="button button-dark" href="/recommendations.html">Мои рекомендации <span>↗</span></a><a class="button button-light" href="/meal-plan.html">Рацион на неделю <span>↗</span></a></div></div></section></div>
     <button class="button button-light logout-bottom" id="logout-bottom" type="button">Выйти из аккаунта</button>`;
   accountPanel.querySelector('#logout-button').addEventListener('click', logout);
   accountPanel.querySelector('#logout-bottom').addEventListener('click', logout);
@@ -81,7 +81,8 @@ function setAccount(user) {
 function setNutritionMessage(text, isError = false) { const node = document.querySelector('#nutrition-message'); if (node) { node.textContent = text; node.classList.toggle('error', isError); } }
 function renderCalculation(result) {
   const node = document.querySelector('#calculation-result'); if (!node || !result) return;
-  node.innerHTML = `<div class="result-bmi"><strong>${result.bmi}</strong><span>ИМТ · ${escapeHtml(result.bmiCategory)}</span></div><dl><div><dt>Базовый обмен</dt><dd>${result.basalMetabolism} ккал</dd></div><div><dt>Суточная потребность</dt><dd>${result.dailyCalories} ккал</dd></div><div><dt>Диапазон с учётом цели</dt><dd>${result.recommendedMin}–${result.recommendedMax} ккал</dd></div><div><dt>Ориентир на приём пищи</dt><dd>${result.mealCalories} ккал</dd></div></dl>`;
+  const goalNames = { LOSE: 'похудение', MAINTAIN: 'поддержание веса', GAIN: 'набор веса' };
+  node.innerHTML = `<div class="result-bmi"><strong>${result.bmi}</strong><span>ИМТ · ${escapeHtml(result.bmiCategory)}</span></div><dl><div><dt>Базовый обмен</dt><dd>${result.basalMetabolism} ккал</dd></div><div><dt>Поддержание текущего веса</dt><dd>${result.dailyCalories} ккал/день</dd></div><div><dt>Цель: ${escapeHtml(goalNames[result.goal] || 'питание')}</dt><dd>${result.recommendedMin}–${result.recommendedMax} ккал/день</dd></div><div><dt>Ориентир на один приём пищи</dt><dd>${result.mealCalories} ккал</dd></div></dl>`;
 }
 document.querySelectorAll('.tab').forEach((tab) => tab.addEventListener('click', () => {
   document.querySelectorAll('.tab').forEach((item) => item.classList.toggle('active', item === tab));
@@ -251,6 +252,7 @@ if (grid) {
       const option = document.createElement('option'); option.value = category; option.textContent = category; categorySelect.append(option);
     });
     renderRecipes();
+    const linkedRecipe = new URLSearchParams(window.location.search).get('recipe');
+    if (linkedRecipe && /^\d+$/.test(linkedRecipe)) openRecipe(linkedRecipe);
   }).catch((error) => { grid.innerHTML = `<p class="catalog-status">Не удалось загрузить рецепты: ${escapeHtml(error.message)}</p>`; });
 }
-
