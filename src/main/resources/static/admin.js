@@ -7,6 +7,9 @@ const formTitle = document.querySelector('#recipe-form-title');
 const cancelEdit = document.querySelector('#cancel-edit');
 let editingId = null;
 let recipes = [];
+let categories = [];
+let ingredients = [];
+const ingredientRows = document.querySelector('#recipe-ingredient-rows');
 
 function escapeAdminHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -52,6 +55,129 @@ async function loadUsers(query = '') {
     ${users.map((user) => `<div class="admin-user-row"><span>${escapeAdminHtml(user.name)}</span><span>${escapeAdminHtml(user.email)}</span><span>${user.role === 'ADMIN' ? 'Администратор' : 'Пользователь'}</span><span>${new Date(user.createdAt).toLocaleDateString('ru')}</span></div>`).join('')}` : '<p>Пользователи не найдены.</p>';
 }
 
+async function loadCatalog() {
+  [categories, ingredients] = await Promise.all([adminApi('/api/admin/categories'), adminApi('/api/admin/ingredients')]);
+  const categorySelect = document.querySelector('#recipe-category');
+  const selected = categorySelect.value;
+  categorySelect.innerHTML = '<option value="">Выберите категорию</option>' + categories.map((c) => `<option value="${escapeAdminHtml(c.name)}">${escapeAdminHtml(c.name)}</option>`).join('');
+  if (categories.some((c) => c.name === selected)) categorySelect.value = selected;
+  document.querySelector('#category-list').innerHTML = categories.length ? categories.map((c) => `<div class="admin-row"><input aria-label="Название категории" data-catalog-name="category" data-id="${c.id}" value="${escapeAdminHtml(c.name)}"><div class="admin-row-actions"><button class="text-button" data-save-catalog="category" data-id="${c.id}">Сохранить</button><button class="text-button danger" data-delete-catalog="category" data-id="${c.id}">Удалить</button></div></div>`).join('') : '<p>Категорий пока нет.</p>';
+  document.querySelector('#ingredient-list').innerHTML = ingredients.length ? ingredients.map((i) => `<div class="admin-row"><input aria-label="Название ингредиента" data-catalog-name="ingredient" data-id="${i.id}" value="${escapeAdminHtml(i.name)}"><div class="admin-row-actions"><button class="text-button" data-save-catalog="ingredient" data-id="${i.id}">Сохранить</button><button class="text-button danger" data-delete-catalog="ingredient" data-id="${i.id}">Удалить</button></div></div>`).join('') : '<p>Ингредиентов пока нет.</p>';
+  const currentRows = [...ingredientRows.querySelectorAll('[data-ingredient-row]')].map((row) => ({
+    ingredientId: row.querySelector('[data-field="ingredientId"]').value,
+    quantity: row.querySelector('[data-field="quantity"]').value,
+    unit: row.querySelector('[data-field="unit"]').value,
+    note: row.querySelector('[data-field="note"]').value
+  }));
+  renderIngredientRows(currentRows.length ? currentRows : [{}]);
+}
+
+function renderIngredientRows(rows) {
+  ingredientRows.innerHTML = rows.map((item, index) => `
+    <div class="recipe-ingredient-row" data-ingredient-row>
+      <div class="recipe-ingredient-fields">
+        <label>Ингредиент<select data-field="ingredientId" required><option value="">Выберите из базы</option>${ingredients.map((ingredient) => `<option value="${ingredient.id}" ${String(item.ingredientId) === String(ingredient.id) ? 'selected' : ''}>${escapeAdminHtml(ingredient.name)}</option>`).join('')}</select></label>
+        <label>Количество<input data-field="quantity" type="number" min="0.001" max="999999999.999" step="0.001" inputmode="decimal" value="${escapeAdminHtml(item.quantity ?? '')}" placeholder="Например, 500"></label>
+        <label>Единица<input data-field="unit" maxlength="40" value="${escapeAdminHtml(item.unit ?? '')}" placeholder="г, мл, шт."></label>
+        <label>Примечание<input data-field="note" maxlength="120" value="${escapeAdminHtml(item.note ?? '')}" placeholder="По вкусу (вместо количества)"></label>
+      </div>
+      <button class="text-button danger" type="button" data-remove-ingredient="${index}">Убрать</button>
+    </div>`).join('');
+}
+
+function validateIngredientRows() {
+  const rows = [...ingredientRows.querySelectorAll('[data-ingredient-row]')];
+  let valid = rows.length > 0;
+  const seen = new Set();
+  rows.forEach((row) => {
+    const select = row.querySelector('[data-field="ingredientId"]');
+    const quantity = row.querySelector('[data-field="quantity"]');
+    const unit = row.querySelector('[data-field="unit"]');
+    const note = row.querySelector('[data-field="note"]');
+    const hasQuantity = quantity.value !== '';
+    const hasNote = note.value.trim() !== '';
+    select.setCustomValidity('');
+    quantity.setCustomValidity('');
+    if (select.value && seen.has(select.value)) select.setCustomValidity('Этот ингредиент уже добавлен в рецепт.');
+    if (select.value) seen.add(select.value);
+    if ((!hasQuantity && !hasNote) || (hasQuantity && hasNote) || (!hasQuantity && unit.value.trim())) {
+      quantity.setCustomValidity('Укажите положительное количество с единицей или примечание вместо количества.');
+    }
+    if (!select.checkValidity() || !quantity.checkValidity() || !unit.checkValidity() || !note.checkValidity()) valid = false;
+  });
+  if (!rows.length) showStatus('Добавьте хотя бы один ингредиент.', true);
+  return valid;
+}
+
+function readIngredientRows() {
+  return [...ingredientRows.querySelectorAll('[data-ingredient-row]')].map((row) => {
+    const quantity = row.querySelector('[data-field="quantity"]').value;
+    const unit = row.querySelector('[data-field="unit"]').value.trim();
+    const note = row.querySelector('[data-field="note"]').value.trim();
+    return {
+      ingredientId: Number(row.querySelector('[data-field="ingredientId"]').value),
+      quantity: quantity ? Number(quantity) : null,
+      unit: unit || null,
+      note: note || null
+    };
+  });
+}
+
+document.querySelector('#add-recipe-ingredient').addEventListener('click', () => {
+  const rows = [...ingredientRows.querySelectorAll('[data-ingredient-row]')].map((row) => ({
+    ingredientId: row.querySelector('[data-field="ingredientId"]').value,
+    quantity: row.querySelector('[data-field="quantity"]').value,
+    unit: row.querySelector('[data-field="unit"]').value,
+    note: row.querySelector('[data-field="note"]').value
+  }));
+  rows.push({}); renderIngredientRows(rows);
+});
+
+ingredientRows.addEventListener('click', (event) => {
+  const remove = event.target.closest('[data-remove-ingredient]');
+  if (!remove) return;
+  const rows = [...ingredientRows.querySelectorAll('[data-ingredient-row]')].map((row) => ({
+    ingredientId: row.querySelector('[data-field="ingredientId"]').value,
+    quantity: row.querySelector('[data-field="quantity"]').value,
+    unit: row.querySelector('[data-field="unit"]').value,
+    note: row.querySelector('[data-field="note"]').value
+  }));
+  rows.splice(Number(remove.dataset.removeIngredient), 1); renderIngredientRows(rows);
+});
+
+ingredientRows.addEventListener('input', () => validateIngredientRows());
+ingredientRows.addEventListener('change', () => validateIngredientRows());
+
+async function submitCatalog(event, kind) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  try {
+    await adminApi(`/api/admin/${kind === 'category' ? 'categories' : 'ingredients'}`, { method: 'POST', body: JSON.stringify({ name: new FormData(form).get('name') }) });
+    form.reset(); await loadCatalog(); showStatus(kind === 'category' ? 'Категория добавлена.' : 'Ингредиент добавлен.');
+  } catch (error) { showStatus(error.message, true); }
+}
+
+document.querySelector('#category-form').addEventListener('submit', (e) => submitCatalog(e, 'category'));
+document.querySelector('#ingredient-form').addEventListener('submit', (e) => submitCatalog(e, 'ingredient'));
+document.querySelector('#admin-content').addEventListener('click', async (event) => {
+  const save = event.target.closest('[data-save-catalog]');
+  const remove = event.target.closest('[data-delete-catalog]');
+  try {
+    if (save) {
+      const kind = save.dataset.saveCatalog;
+      const input = document.querySelector(`[data-catalog-name="${kind}"][data-id="${save.dataset.id}"]`);
+      await adminApi(`/api/admin/${kind === 'category' ? 'categories' : 'ingredients'}/${save.dataset.id}`, { method: 'PUT', body: JSON.stringify({ name: input.value }) });
+      await Promise.all([loadCatalog(), loadRecipes()]); showStatus('Изменения сохранены.');
+    } else if (remove) {
+      const kind = remove.dataset.deleteCatalog;
+      const entry = (kind === 'category' ? categories : ingredients).find((x) => String(x.id) === remove.dataset.id);
+      if (!entry || !window.confirm(`Удалить ${kind === 'category' ? 'категорию' : 'ингредиент'} «${entry.name}»?`)) return;
+      await adminApi(`/api/admin/${kind === 'category' ? 'categories' : 'ingredients'}/${entry.id}`, { method: 'DELETE' });
+      await loadCatalog(); showStatus('Запись удалена.');
+    }
+  } catch (error) { showStatus(error.message, true); }
+});
+
 function editRecipe(id) {
   const recipe = recipes.find((item) => String(item.id) === String(id));
   if (!recipe) return;
@@ -60,6 +186,10 @@ function editRecipe(id) {
     const field = recipeForm.elements.namedItem(key);
     if (field) field.value = value ?? '';
   }
+  const recipeItems = recipe.ingredientItems || [];
+  renderIngredientRows(recipeItems.length ? recipeItems.map((item) => ({
+    ingredientId: item.ingredientId, quantity: item.quantity, unit: item.unit, note: item.note
+  })) : [{}]);
   formTitle.textContent = `Изменить: ${recipe.name}`;
   cancelEdit.hidden = false;
   recipeForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -67,6 +197,7 @@ function editRecipe(id) {
 
 function resetRecipeForm() {
   recipeForm.reset();
+  renderIngredientRows([{}]);
   editingId = null;
   formTitle.textContent = 'Добавить рецепт';
   cancelEdit.hidden = true;
@@ -77,15 +208,17 @@ async function deleteRecipe(id) {
   if (!recipe || !window.confirm(`Удалить рецепт «${recipe.name}»?`)) return;
   try {
     await adminApi(`/api/admin/recipes/${id}`, { method: 'DELETE' });
-    await loadRecipes();
+    await Promise.all([loadRecipes(), loadCatalog()]);
     showStatus('Рецепт удалён.');
   } catch (error) { showStatus(error.message, true); }
 }
 
 recipeForm.addEventListener('submit', async (event) => {
   event.preventDefault();
+  if (!validateIngredientRows()) { recipeForm.reportValidity(); return; }
   const data = Object.fromEntries(new FormData(recipeForm));
   for (const key of ['calories', 'cookingTime', 'servings']) data[key] = Number(data[key]);
+  data.ingredientItems = readIngredientRows();
   const button = recipeForm.querySelector('[type="submit"]');
   button.disabled = true;
   try {
@@ -93,7 +226,7 @@ recipeForm.addEventListener('submit', async (event) => {
       method: editingId ? 'PUT' : 'POST', body: JSON.stringify(data)
     });
     resetRecipeForm();
-    await loadRecipes();
+    await Promise.all([loadRecipes(), loadCatalog()]);
     showStatus('Рецепт сохранён.');
   } catch (error) { showStatus(error.message, true); }
   finally { button.disabled = false; }
@@ -113,7 +246,7 @@ adminApi('/api/auth/me').then((user) => {
   }
   showStatus(`Вы вошли как ${user.name}.`);
   adminContent.hidden = false;
-  return Promise.all([loadRecipes(), loadUsers()]);
+  return Promise.all([loadRecipes(), loadUsers(), loadCatalog()]);
 }).catch(() => {
   showStatus('Войдите в аккаунт администратора, чтобы открыть эту страницу.', true);
 });

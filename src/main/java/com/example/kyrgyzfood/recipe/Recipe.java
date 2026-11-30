@@ -34,6 +34,10 @@ public class Recipe {
     @OrderColumn(name = "position")
     private List<String> stepRows;
 
+    @OneToMany(mappedBy = "recipe", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("position ASC")
+    private List<RecipeIngredient> ingredientItems = new ArrayList<>();
+
     protected Recipe() {}
     public Recipe(String name, String category, String imageUrl, String description, int calories, int cookingTime,
                   int servings, String ingredients, String steps) {
@@ -53,6 +57,7 @@ public class Recipe {
     void updateImageUrl(String imageUrl) {
         this.imageUrl = imageUrl;
     }
+    void renameCategory(String category) { this.category = category; }
     void updateDetails(String name, String category, String imageUrl, String description, int calories,
                        int cookingTime, int servings, String ingredients, String steps) {
         this.name = name;
@@ -75,4 +80,6 @@ public class Recipe {
     public String getSteps(){return stepRows == null || stepRows.isEmpty() ? steps : String.join("\n", stepRows);}
     @JsonIgnore public List<String> getIngredientRows(){return ingredientRows;}
     @JsonIgnore public List<String> getStepRows(){return stepRows;}
+    public List<RecipeIngredient> getIngredientItems(){ return ingredientItems == null ? List.of() : ingredientItems; }
+    void setIngredientItems(List<RecipeIngredient> items) { ingredientItems.clear(); ingredientItems.addAll(items); }
 }

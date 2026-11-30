@@ -17,4 +17,5 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
 
     @EntityGraph(attributePaths = {"ingredientRows", "stepRows"})
     Optional<Recipe> findByName(String name);
+    boolean existsByCategoryIgnoreCase(String category);
 }

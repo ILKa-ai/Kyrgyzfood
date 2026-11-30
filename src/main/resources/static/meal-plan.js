@@ -5,7 +5,6 @@
     { key: 'dinner', name: 'Ужин', share: .30 },
     { key: 'snack', name: 'Перекус', share: .10 },
   ];
-  const storageKey = 'kyrgyzfood.mealPlans.v1';
   const status = document.querySelector('#plan-status');
   const planForm = document.querySelector('#plan-form');
   const planResult = document.querySelector('#plan-result');
@@ -24,7 +23,20 @@
     const unit = lastTwo >= 11 && lastTwo <= 14 ? 'порций' : last === 1 ? 'порция' : last >= 2 && last <= 4 ? 'порции' : 'порций';
     return `${whole}${half ? '½' : ''} ${unit}`;
   }
-  const readPlans = () => { try { const value = JSON.parse(localStorage.getItem(storageKey) || '[]'); return Array.isArray(value) ? value : []; } catch { return []; } };
+  async function planApi(path, options = {}) {
+    const method = (options.method || 'GET').toUpperCase();
+    const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+    if (!['GET', 'HEAD'].includes(method)) {
+      const csrfResponse = await fetch('/api/auth/csrf', { credentials: 'same-origin' });
+      if (!csrfResponse.ok) throw Object.assign(new Error('Войдите в аккаунт, чтобы сохранять и управлять рационами.'), { status: csrfResponse.status });
+      const csrf = await csrfResponse.json();
+      headers[csrf.headerName] = csrf.token;
+    }
+    const response = await fetch(path, { credentials: 'same-origin', ...options, headers });
+    const payload = response.status === 204 ? null : await response.json().catch(() => null);
+    if (!response.ok) throw Object.assign(new Error(payload?.detail || payload?.message || 'Не удалось выполнить запрос.'), { status: response.status });
+    return payload;
+  }
 
   function getIngredients(text) {
     return String(text || '').split(/\r?\n|;/).map(line => {
@@ -45,15 +57,34 @@
     })));
     return [...items.values()].sort((a,b) => a.name.localeCompare(b.name,'ru')).map(item => `${item.name}${item.amount ? ` — ${formatAmount(item.amount)}${item.unit ? ` ${item.unit}` : ''}` : ''}${item.unknown ? ' (количество уточните по рецепту)' : ''}`);
   }
-  function renderSavedPlans() {
-    const plans = readPlans();
+  async function renderSavedPlans() {
     const section = document.querySelector('#saved-plans-section');
-    section.hidden = !plans.length;
-    document.querySelector('#saved-plans-list').innerHTML = plans.map(plan => `<article class="saved-plan-row"><button type="button" class="saved-plan-open" data-open-plan="${esc(plan.id)}"><strong>${esc(plan.title)}</strong><span>${esc(plan.days.length)} дн. · ${kcal(plan.dailyCalories)} в день · ${esc(plan.savedAt)}</span></button><button type="button" class="saved-plan-delete" data-delete-plan="${esc(plan.id)}" aria-label="Удалить план">×</button></article>`).join('');
-    section.querySelectorAll('[data-open-plan]').forEach(button => button.addEventListener('click', () => { const plan = readPlans().find(item => item.id === button.dataset.openPlan); if (plan) renderPlan(plan); }));
-    section.querySelectorAll('[data-delete-plan]').forEach(button => button.addEventListener('click', () => { localStorage.setItem(storageKey, JSON.stringify(readPlans().filter(plan => plan.id !== button.dataset.deletePlan))); renderSavedPlans(); }));
+    const note = document.querySelector('#saved-plans-note');
+    const list = document.querySelector('#saved-plans-list');
+    section.hidden = false;
+    try {
+      const plans = await planApi('/api/user/meal-plans');
+      note.textContent = plans.length ? 'Рационы привязаны к вашему аккаунту.' : 'Сохранённых рационов пока нет.';
+      list.innerHTML = plans.map(plan => `<article class="saved-plan-row"><button type="button" class="saved-plan-open" data-open-plan="${esc(plan.id)}"><strong>${esc(plan.title)}</strong><span>${esc(plan.daysCount)} дн. · ${kcal(plan.dailyCalories)} в день · ${new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',year:'numeric'}).format(new Date(plan.updatedAt))}</span></button><button type="button" class="saved-plan-copy" data-copy-plan="${esc(plan.id)}" aria-label="Создать копию рациона">Копия</button><button type="button" class="saved-plan-delete" data-delete-plan="${esc(plan.id)}" aria-label="Удалить рацион">×</button></article>`).join('');
+      list.querySelectorAll('[data-open-plan]').forEach(button => button.addEventListener('click', async () => {
+        try { const saved = await planApi(`/api/user/meal-plans/${button.dataset.openPlan}`); const plan = {...saved.plan, id:saved.id, title:saved.title, dailyCalories:saved.dailyCalories}; renderPlan(plan); document.querySelector('#plan-title').value = plan.title; status.textContent = 'Рацион загружен из базы данных.'; }
+        catch (error) { status.textContent = error.message; }
+      }));
+      list.querySelectorAll('[data-copy-plan]').forEach(button => button.addEventListener('click', async () => {
+        try { await planApi(`/api/user/meal-plans/${button.dataset.copyPlan}/duplicate`, {method:'POST'}); await renderSavedPlans(); status.textContent = 'Копия рациона создана.'; }
+        catch (error) { status.textContent = error.message; }
+      }));
+      list.querySelectorAll('[data-delete-plan]').forEach(button => button.addEventListener('click', async () => {
+        try { await planApi(`/api/user/meal-plans/${button.dataset.deletePlan}`, {method:'DELETE'}); if (String(currentPlan?.id) === button.dataset.deletePlan) currentPlan.id = null; await renderSavedPlans(); status.textContent = 'Рацион удалён.'; }
+        catch (error) { status.textContent = error.message; }
+      }));
+    } catch (error) {
+      list.innerHTML = '';
+      note.innerHTML = error.status === 401 ? 'Чтобы сохранять и открывать рационы, <a href="/account.html">войдите в личный кабинет</a>.' : esc(error.message);
+    }
   }
   function renderPlan(plan) {
+    const isSamePlan = currentPlan === plan;
     plan.days.forEach(day => {
       day.meals.forEach(meal => {
         meal.portions = roundPortions(meal.target / Number(meal.recipe.calories));
@@ -63,6 +94,8 @@
     });
     currentPlan = plan;
     planResult.hidden = false;
+    if (!isSamePlan) document.querySelector('#plan-title').value = plan.title || 'Мой рацион';
+    document.querySelector('#save-plan').textContent = plan.id ? 'Обновить рацион' : 'Сохранить рацион';
     document.querySelector('#result-title').textContent = `Рацион на ${plan.days.length} ${plan.days.length === 1 ? 'день' : plan.days.length < 5 ? 'дня' : 'дней'}`;
     document.querySelector('#daily-plan-list').innerHTML = plan.days.map(day => `<article class="plan-day"><header class="plan-day-heading"><div><span class="step-label">ДЕНЬ ${day.index}</span><h3>День ${day.index}</h3></div><strong>${kcal(day.totalCalories)} <small>/ цель ${kcal(plan.dailyCalories)}</small></strong></header><div class="meal-grid">${day.meals.map(meal => `<article class="meal-card"><div class="meal-card-top"><div><span class="meal-name">${meal.name}</span><span class="meal-target">Ориентир ${kcal(meal.target)} · ${Math.round(meal.share * 100)}%</span></div><span class="meal-icon ${meal.key}" aria-hidden="true">${{breakfast:'☀',lunch:'◉',dinner:'☾',snack:'✳'}[meal.key]}</span></div><label class="sr-only" for="meal-${day.index}-${meal.key}">Блюдо: ${meal.name}, день ${day.index}</label><select id="meal-${day.index}-${meal.key}" data-day="${day.index - 1}" data-meal="${meal.key}">${recipes.map(recipe => `<option value="${recipe.id}" ${String(recipe.id) === String(meal.recipe.id) ? 'selected' : ''}>${esc(recipe.name)} · ${kcal(recipe.calories)}</option>`).join('')}</select><p class="meal-scaled">${formatPortions(meal.portions)} · ${kcal(meal.actualCalories)}</p><a class="meal-recipe-link" href="/?recipe=${encodeURIComponent(meal.recipe.id)}#catalog">Открыть рецепт ↗</a></article>`).join('')}</div></article>`).join('');
     document.querySelectorAll('#daily-plan-list select').forEach(select => select.addEventListener('change', () => {
@@ -100,12 +133,23 @@
     if (!Number.isInteger(days) || days < 1 || days > 7 || !Number.isFinite(calories) || calories < 800 || calories > 6000) { status.textContent = 'Укажите от 1 до 7 дней и от 800 до 6000 ккал в день.'; return; }
     rotation++; renderPlan(compose(days, calories)); status.textContent = 'Меню готово. Можно заменить любое блюдо в списке.';
   });
-  document.querySelector('#save-plan').addEventListener('click', () => {
+  document.querySelector('#save-plan').addEventListener('click', async () => {
     if (!currentPlan) return;
-    const plans = readPlans();
-    if (plans.length >= 30) plans.pop();
-    const saved = {...currentPlan, id: (globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`), savedAt: new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',year:'numeric'}).format(new Date())};
-    plans.unshift(saved); localStorage.setItem(storageKey, JSON.stringify(plans)); renderSavedPlans(); status.textContent = 'Рацион сохранён в этом браузере.';
+    const button = document.querySelector('#save-plan');
+    const title = document.querySelector('#plan-title').value.trim();
+    if (!title) { status.textContent = 'Укажите название рациона.'; return; }
+    const isUpdate = Boolean(currentPlan.id);
+    const url = isUpdate ? `/api/user/meal-plans/${currentPlan.id}` : '/api/user/meal-plans';
+    const body = {title, dailyCalories:currentPlan.dailyCalories, daysCount:currentPlan.days.length, plan:currentPlan};
+    button.disabled = true;
+    try {
+      const saved = await planApi(url, {method:isUpdate ? 'PUT' : 'POST', body:JSON.stringify(body)});
+      currentPlan.id = saved.id; currentPlan.title = saved.title;
+      button.textContent = 'Обновить рацион';
+      await renderSavedPlans();
+      status.textContent = 'Рацион сохранён в базе данных.';
+    } catch (error) { status.textContent = error.status === 401 ? 'Войдите в личный кабинет, чтобы сохранять рационы.' : error.message; }
+    finally { button.disabled = false; }
   });
   document.querySelector('#copy-shopping-list').addEventListener('click', async () => {
     const text = buildShoppingList(currentPlan).map(item => `• ${item}`).join('\n');

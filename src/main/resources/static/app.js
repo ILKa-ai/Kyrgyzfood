@@ -2,7 +2,6 @@ const message = document.querySelector('#form-message');
 const forms = document.querySelector('#auth-forms');
 const accountPanel = document.querySelector('#account-panel');
 const accountLink = document.querySelector('#account-link');
-const adminLink = document.querySelector('#admin-link');
 
 function showMessage(text, isError = false) {
   if (!message) return;
@@ -32,12 +31,23 @@ function escapeHtml(value) {
 }
 
 function setHeaderUser(user) {
-  if (adminLink) adminLink.hidden = user.role !== 'ADMIN';
   if (!accountLink) return;
   accountLink.textContent = user.name;
   accountLink.href = '/account.html';
   accountLink.classList.add('signed-in');
   accountLink.setAttribute('aria-label', `Личный кабинет: ${user.name}`);
+  const topActions = accountLink.parentElement;
+  let adminLink = topActions.querySelector('#admin-panel-link');
+  if (user.role === 'ADMIN' && !adminLink) {
+    adminLink = document.createElement('a');
+    adminLink.id = 'admin-panel-link';
+    adminLink.className = 'top-cta';
+    adminLink.href = '/admin.html';
+    adminLink.textContent = 'Админ-панель ↗';
+    topActions.insertBefore(adminLink, accountLink);
+  } else if (user.role !== 'ADMIN' && adminLink) {
+    adminLink.remove();
+  }
 }
 
 function setAccount(user) {
@@ -131,7 +141,7 @@ async function logout() {
       accountLink.classList.remove('signed-in');
       accountLink.removeAttribute('aria-label');
     }
-    if (adminLink) adminLink.hidden = true;
+    document.querySelector('#admin-panel-link')?.remove();
     if (accountPanel && forms) {
       accountPanel.hidden = true;
       forms.hidden = false;
