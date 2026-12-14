@@ -68,6 +68,11 @@ public class AppUser {
     public String getExcludedIngredients() { return excludedIngredients; }
     public Integer getMaxCookingTime() { return maxCookingTime; }
     public String getLastCalculation() { return lastCalculation; }
+    public void updateAccount(String name, String email, Role role) {
+        this.name = name;
+        this.email = email;
+        this.role = role;
+    }
     public void updateNutrition(Gender gender, Integer age, Integer heightCm, Double weightKg, String activityLevel,
                                 String nutritionGoal, String preferredCategories, String excludedIngredients, Integer maxCookingTime) {
         this.gender=gender; this.age=age; this.heightCm=heightCm; this.weightKg=weightKg; this.activityLevel=activityLevel;

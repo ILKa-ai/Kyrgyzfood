@@ -13,7 +13,7 @@ public record RecipeResponse(
         java.util.List<IngredientLine> ingredientItems
 ) {
     public record IngredientLine(Long ingredientId, String name, java.math.BigDecimal quantity, String unit, String note) {}
-    static RecipeResponse from(Recipe recipe) {
+    public static RecipeResponse from(Recipe recipe) {
         var items = recipe.getIngredientItems().stream()
                 .map(i -> new IngredientLine(i.getIngredient().getId(), i.getIngredient().getName(), i.getQuantity(), i.getUnit(), i.getNote())).toList();
         String ingredientText = items.isEmpty() ? recipe.getIngredients() : items.stream().map(i -> {

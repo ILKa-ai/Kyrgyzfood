@@ -58,11 +58,12 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
                         .requestMatchers("/api/auth/me", "/api/auth/csrf", "/api/auth/logout").authenticated()
+                        .requestMatchers("/admin.html").hasRole("ADMIN")
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/user/**").hasAnyRole("USER", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/recipes", "/api/recipes/**").permitAll()
                         .requestMatchers("/api/recipes/**").hasRole("ADMIN")
-                        .requestMatchers("/", "/index.html", "/account.html", "/recommendations.html", "/admin.html", "/meal-plan.html", "/style.css", "/app.js", "/recommendations.js", "/admin.js", "/meal-plan.js", "/favicon.ico").permitAll()
+                        .requestMatchers("/", "/index.html", "/account.html", "/recommendations.html", "/meal-plan.html", "/style.css", "/app.js", "/recommendations.js", "/admin.js", "/meal-plan.js", "/kyrgyz-table-fallback.svg", "/favicon.ico").permitAll()
                         .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated())
                 .csrf(csrf -> csrf.ignoringRequestMatchers("/api/auth/register", "/api/auth/login"))

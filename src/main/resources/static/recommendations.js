@@ -1,6 +1,7 @@
 const recommendationGrid = document.querySelector('#recommendation-grid');
 const recommendationStatus = document.querySelector('#recommendation-status');
 let recommendationOffset = 0;
+let favoriteIds = new Set();
 
 function recommendationEscape(value) {
   return String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
@@ -13,7 +14,8 @@ async function loadRecommendationPage(showMore = false) {
   recommendationStatus.textContent = showMore ? 'Ищем другие подходящие блюда…' : 'Подбираем блюда…';
   recommendationGrid.innerHTML = '';
   try {
-    const response = await fetch(`/api/user/recommendations?offset=${recommendationOffset}`, { credentials: 'same-origin' });
+    const occasion = document.querySelector('#recommendation-occasion').value;
+    const response = await fetch(`/api/user/recommendations?offset=${recommendationOffset}&occasion=${occasion}`, { credentials: 'same-origin' });
     if (response.status === 401 || response.status === 403) {
       recommendationStatus.innerHTML = 'Чтобы получить персональный подбор, <a href="/account.html">войдите в личный кабинет</a>.';
       return;
@@ -32,10 +34,22 @@ async function loadRecommendationPage(showMore = false) {
     recommendationGrid.innerHTML = recipes.map((recipe) => `<article class="recommendation-card">
       <img src="${recommendationEscape(recipe.imageUrl)}" alt="${recommendationEscape(recipe.name)}" loading="lazy">
       <div class="recommendation-card-body"><span class="recipe-category">${recommendationEscape(recipe.category)}</span>
-        <h2>${recommendationEscape(recipe.name)}</h2><p>${recommendationEscape(recipe.description)}</p>
+        <div class="recommendation-card-title"><h2>${recommendationEscape(recipe.name)}</h2><button class="favorite-toggle${favoriteIds.has(recipe.id) ? ' active' : ''}" type="button" data-favorite="${recipe.id}" aria-pressed="${favoriteIds.has(recipe.id)}" aria-label="${favoriteIds.has(recipe.id) ? 'Убрать из избранного' : 'Добавить в избранное'}">${favoriteIds.has(recipe.id) ? '♥' : '♡'}</button></div><p>${recommendationEscape(recipe.description)}</p>
         <div class="recommendation-stats"><span>${recipe.calories} ккал / порция</span><span>${recipe.cookingTime} мин</span></div>
         <details><summary>Состав блюда</summary><p>${recommendationEscape(recipe.ingredients).replace(/\n/g, '<br>')}</p></details>
       </div></article>`).join('');
+    recommendationGrid.querySelectorAll('[data-favorite]').forEach(button => button.addEventListener('click', async () => {
+      const id = Number(button.dataset.favorite), wasFavorite = favoriteIds.has(id);
+      try {
+        const csrf = await fetch('/api/auth/csrf', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null);
+        const headers = csrf ? { [csrf.headerName]: csrf.token } : {};
+        const result = await fetch(`/api/user/favorites/${id}`, { method: wasFavorite ? 'DELETE' : 'POST', credentials: 'same-origin', headers });
+        if (!result.ok) throw new Error(result.status === 401 ? 'Войдите в аккаунт, чтобы использовать избранное.' : 'Не удалось обновить избранное.');
+        if (wasFavorite) favoriteIds.delete(id); else favoriteIds.add(id);
+        button.classList.toggle('active', !wasFavorite); button.setAttribute('aria-pressed', String(!wasFavorite));
+        button.setAttribute('aria-label', wasFavorite ? 'Добавить в избранное' : 'Убрать из избранного'); button.textContent = wasFavorite ? '♡' : '♥';
+      } catch (error) { recommendationStatus.textContent = error.message; }
+    }));
   } catch (error) {
     recommendationStatus.textContent = error.message || 'Не удалось получить рекомендации.';
     variantsButton.disabled = false;
@@ -43,4 +57,5 @@ async function loadRecommendationPage(showMore = false) {
 }
 
 document.querySelector('#reload-recommendations')?.addEventListener('click', () => loadRecommendationPage(true));
-loadRecommendationPage();
+document.querySelector('#recommendation-occasion')?.addEventListener('change', () => { recommendationOffset = 0; loadRecommendationPage(); });
+fetch('/api/user/favorites', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : []).then(items => { favoriteIds = new Set(items.map(r => r.id)); loadRecommendationPage(); }).catch(() => loadRecommendationPage());

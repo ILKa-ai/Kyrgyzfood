@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" role="img" aria-label="Иллюстрация дасторкана с блюдами кыргызской кухни">
+  <defs>
+    <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#a9794f"/><stop offset="1" stop-color="#68452f"/></linearGradient>
+    <linearGradient id="ceramic" x2="0" y2="1"><stop stop-color="#fff8e7"/><stop offset="1" stop-color="#d8c9a9"/></linearGradient>
+    <radialGradient id="broth"><stop stop-color="#bd7138"/><stop offset=".72" stop-color="#8e4828"/><stop offset="1" stop-color="#5d3527"/></radialGradient>
+    <radialGradient id="rice"><stop stop-color="#f6d98a"/><stop offset="1" stop-color="#dca84e"/></radialGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#302116" flood-opacity=".34"/></filter>
+  </defs>
+  <rect width="1200" height="700" fill="url(#wood)"/>
+  <path d="M0 90h1200M0 220h1200M0 355h1200M0 500h1200M0 630h1200" stroke="#d3a476" stroke-opacity=".18" stroke-width="5"/>
+  <g fill="none" stroke="#f0d4a2" stroke-opacity=".5" stroke-width="3"><path d="M70 0v700M1130 0v700"/><path d="M0 25h1200M0 675h1200"/></g>
+  <g filter="url(#shadow)">
+    <ellipse cx="600" cy="355" rx="260" ry="220" fill="url(#ceramic)"/>
+    <ellipse cx="600" cy="355" rx="220" ry="183" fill="#efe2c4"/>
+    <ellipse cx="600" cy="355" rx="180" ry="145" fill="url(#rice)"/>
+    <g fill="#743d29"><ellipse cx="520" cy="316" rx="45" ry="27" transform="rotate(-18 520 316)"/><ellipse cx="656" cy="300" rx="48" ry="28" transform="rotate(22 656 300)"/><ellipse cx="580" cy="407" rx="50" ry="29" transform="rotate(11 580 407)"/><ellipse cx="709" cy="385" rx="41" ry="25" transform="rotate(-24 709 385)"/><ellipse cx="474" cy="402" rx="42" ry="24" transform="rotate(24 474 402)"/></g>
+    <g fill="#df7939"><path d="m492 347 75-17 18 13-77 19zM617 362l89-17 17 12-91 20zM550 440l88-15 16 12-90 19z"/></g>
+    <g fill="#78824b"><circle cx="553" cy="282" r="8"/><circle cx="700" cy="324" r="7"/><circle cx="530" cy="434" r="8"/><circle cx="653" cy="421" r="7"/><circle cx="467" cy="348" r="6"/></g>
+    <g><ellipse cx="280" cy="228" rx="130" ry="112" fill="url(#ceramic)"/><ellipse cx="280" cy="220" rx="103" ry="82" fill="url(#broth)"/><path d="M212 220q58-72 118-6t18 20q-58 47-120-4" fill="none" stroke="#e5bf77" stroke-width="13"/><circle cx="250" cy="198" r="10" fill="#7c8a4d"/><circle cx="320" cy="238" r="9" fill="#a8b56c"/></g>
+    <g><ellipse cx="920" cy="230" rx="138" ry="112" fill="url(#ceramic)"/><ellipse cx="920" cy="220" rx="112" ry="83" fill="#ead69e"/><g fill="#b77a42"><circle cx="870" cy="203" r="22"/><circle cx="924" cy="240" r="24"/><circle cx="971" cy="192" r="20"/><circle cx="892" cy="258" r="18"/><circle cx="966" cy="257" r="19"/></g><g fill="#71804b"><circle cx="902" cy="185" r="7"/><circle cx="951" cy="226" r="8"/><circle cx="865" cy="249" r="7"/></g></g>
+    <g><ellipse cx="318" cy="530" rx="132" ry="87" fill="url(#ceramic)"/><ellipse cx="318" cy="518" rx="102" ry="57" fill="#d79b44"/><g fill="#f3d389"><circle cx="269" cy="507" r="24"/><circle cx="316" cy="531" r="26"/><circle cx="365" cy="505" r="23"/><circle cx="344" cy="548" r="20"/><circle cx="283" cy="550" r="19"/></g></g>
+    <g><ellipse cx="879" cy="525" rx="125" ry="85" fill="url(#ceramic)"/><ellipse cx="879" cy="513" rx="97" ry="56" fill="#f2ebd6"/><path d="M805 515q75-65 146 0M810 536q67-48 137 0" fill="none" stroke="#b58b58" stroke-width="10"/><g fill="#789052"><circle cx="842" cy="500" r="7"/><circle cx="902" cy="525" r="8"/><circle cx="933" cy="497" r="6"/></g></g>
+  </g>
+  <g fill="#f0d5a5" font-family="Georgia,serif" text-anchor="middle"><text x="600" y="650" font-size="22" letter-spacing="5">ДОСТОРКОН · ВКУС ТРАДИЦИЙ</text></g>
+</svg>

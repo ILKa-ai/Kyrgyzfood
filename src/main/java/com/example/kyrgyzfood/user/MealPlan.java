@@ -15,7 +15,7 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 
 @Entity
-@Table(name = "meal_plans")
+@Table(name = "saved_meal_plans")
 public class MealPlan {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/style.css?v=12">
 </head>
 <body>
   <header class="topbar">
@@ -24,23 +24,22 @@
         <p class="hero-text">Откройте для себя любимые блюда кыргызской кухни — с понятными рецептами, составом и калорийностью.</p>
         <div class="hero-actions"><a class="button button-dark" href="#catalog">Смотреть рецепты <span>↓</span></a><a class="button button-light" href="/meal-plan.html">Составить рацион <span>↗</span></a></div>
       </div>
-      <div class="hero-art" aria-label="KyrgyzFood">
-        <div class="hero-art-mark">К</div>
-        <p>КЫРГЫЗСКАЯ КУХНЯ</p>
-        <span>Традиции<br>в каждом доме</span>
+      <div class="hero-art" role="img" aria-label="Традиционные блюда кыргызской кухни">
+        <img class="hero-art-photo" src="https://www.kyrgyzstantravel.com/cdn/kg-public/cuisine_kirghize.jpg" alt="" fetchpriority="high">
+        <div class="hero-art-caption"><span>КЫРГЫЗСКАЯ КУХНЯ</span><strong>Традиции<br>в каждом доме</strong></div>
       </div>
     </section>
 
     <section class="catalog-section" id="catalog">
       <div class="catalog-heading"><div><div class="eyebrow"><span></span> НАШИ РЕЦЕПТЫ</div><h2>Вкусные <em>традиции</em></h2><p>Домашние блюда, проверенные временем.</p></div></div>
       <form id="recipe-filters" class="catalog-filters" aria-label="Поиск и фильтры блюд">
-        <label class="catalog-search">Поиск по названию<input id="recipe-search" type="search" placeholder="Например, лагман" aria-label="Поиск по названию"></label>
+        <label class="catalog-search">Название или ингредиент<input id="recipe-search" type="search" placeholder="Например, лагман или баранина" aria-label="Поиск по названию или ингредиенту"></label>
         <label>Категория<select id="category-filter" aria-label="Категория"><option value="">Все категории</option></select></label>
         <fieldset class="filter-range"><legend>Калорийность, ккал</legend><label><span class="sr-only">От, ккал</span><input id="calories-min" type="number" min="0" step="1" placeholder="От" aria-label="Калорийность от"></label><span aria-hidden="true">—</span><label><span class="sr-only">До, ккал</span><input id="calories-max" type="number" min="0" step="1" placeholder="До" aria-label="Калорийность до"></label></fieldset>
         <fieldset class="filter-range"><legend>Время приготовления, мин</legend><label><span class="sr-only">От, минут</span><input id="time-min" type="number" min="0" step="1" placeholder="От" aria-label="Время приготовления от"></label><span aria-hidden="true">—</span><label><span class="sr-only">До, минут</span><input id="time-max" type="number" min="0" step="1" placeholder="До" aria-label="Время приготовления до"></label></fieldset>
         <button id="reset-filters" class="filter-reset" type="reset">Сбросить</button>
       </form>
-      <p id="catalog-count" class="catalog-count" aria-live="polite"></p>
+      <div class="catalog-toolbar"><p id="catalog-count" class="catalog-count" aria-live="polite"></p><label class="catalog-sort">Сортировка<select id="recipe-sort" aria-label="Сортировка рецептов"><option value="recommended">По умолчанию</option><option value="time">Сначала быстрее</option><option value="calories">Сначала легче</option><option value="name">По названию</option></select></label></div>
       <div id="recipe-grid" class="recipe-grid" aria-live="polite"><p class="catalog-status">Загружаем рецепты…</p></div>
       <nav id="recipe-pagination" class="recipe-pagination" aria-label="Страницы рецептов" hidden></nav>
     </section>
@@ -48,6 +47,6 @@
 
   </main>
   <footer><a class="brand" href="/"><span class="brand-mark">К</span><span>Kyrgyz<span class="brand-accent">Food</span></span></a><span>© 2026 KyrgyzFood</span></footer>
-  <script src="/app.js?v=10" defer></script>
+  <script src="/app.js?v=13" defer></script>
 </body>
 </html>

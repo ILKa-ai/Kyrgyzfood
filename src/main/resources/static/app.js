@@ -30,6 +30,18 @@ function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
 }
 
+const heroPhoto = document.querySelector('.hero-art-photo');
+if (heroPhoto) {
+  const fallbacks = [
+    'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1200&q=85',
+    '/kyrgyz-table-fallback.svg'
+  ];
+  heroPhoto.addEventListener('error', () => {
+    const nextSource = fallbacks.shift();
+    if (nextSource) heroPhoto.src = nextSource;
+  });
+}
+
 function setHeaderUser(user) {
   if (!accountLink) return;
   accountLink.textContent = user.name;
@@ -70,9 +82,11 @@ function setAccount(user) {
       <p id="nutrition-message" class="form-message wide" aria-live="polite"></p>
     </form></section><section class="nutrition-card"><h3>Последний расчёт</h3><div id="calculation-result" class="calculation-result"><p>Заполните параметры и нажмите «Рассчитать ИМТ и калории».</p></div><p class="medical-note">Расчёты носят ознакомительный характер и не являются медицинской рекомендацией. При наличии заболеваний или особых диет проконсультируйтесь с врачом.</p>
     <div class="recommendations-cta"><div><strong>Подобрать блюда для вас</strong><p>Рекомендации учитывают вашу цель, калорийность и ограничения.</p></div><div class="account-nutrition-links"><a class="button button-dark" href="/recommendations.html">Мои рекомендации <span>↗</span></a><a class="button button-light" href="/meal-plan.html">Рацион на неделю <span>↗</span></a></div></div></section></div>
+    <section class="nutrition-card account-favorites"><div class="section-heading"><div><h3>Избранные рецепты</h3><p class="nutrition-help">Сохранённые блюда всегда под рукой.</p></div></div><div id="account-favorites-list" class="account-favorites-list"><p>Загружаем избранное…</p></div></section>
     <button class="button button-light logout-bottom" id="logout-bottom" type="button">Выйти из аккаунта</button>`;
   accountPanel.querySelector('#logout-button').addEventListener('click', logout);
   accountPanel.querySelector('#logout-bottom').addEventListener('click', logout);
+  loadAccountFavorites();
   const form = accountPanel.querySelector('#nutrition-form');
   const fields = ['gender','age','heightCm','weightKg','activityLevel','nutritionGoal','preferredCategories','excludedIngredients','maxCookingTime'];
   fields.forEach((key) => { if (user[key] !== null && user[key] !== undefined) form.elements[key].value = user[key]; });
@@ -86,6 +100,19 @@ function setAccount(user) {
     try { const body = Object.fromEntries(new FormData(form)); ['age','heightCm'].forEach(k => body[k] = Number(body[k])); body.weightKg = Number(body.weightKg); const updated = await api('/api/user/calculate', { method: 'POST', body: JSON.stringify(body) }); Object.assign(user, updated); fields.forEach(k => { if (updated[k] !== null && updated[k] !== undefined) form.elements[k].value = updated[k]; }); renderCalculation(updated.lastCalculation); setNutritionMessage('Расчёт сохранён в личном кабинете.'); }
     catch (error) { setNutritionMessage(error.message, true); }
   });
+}
+
+async function loadAccountFavorites() {
+  const list = document.querySelector('#account-favorites-list');
+  if (!list) return;
+  try {
+    const favorites = await api('/api/user/favorites');
+    list.innerHTML = favorites.length ? favorites.map(recipe => `<article class="account-favorite-row"><a href="/?recipe=${recipe.id}#catalog"><img src="${escapeHtml(recipe.imageUrl)}" alt=""><span><strong>${escapeHtml(recipe.name)}</strong><small>${recipe.calories} ккал · ${recipe.cookingTime} мин</small></span></a><button type="button" class="button button-light" data-remove-favorite="${recipe.id}">Убрать</button></article>`).join('') : '<p>Пока нет избранных блюд. Добавьте рецепт с помощью кнопки ♡.</p>';
+    list.querySelectorAll('[data-remove-favorite]').forEach(button => button.addEventListener('click', async () => {
+      try { await api(`/api/user/favorites/${button.dataset.removeFavorite}`, { method: 'DELETE' }); loadAccountFavorites(); }
+      catch (error) { list.insertAdjacentHTML('afterbegin', `<p class="form-message error">${escapeHtml(error.message)}</p>`); }
+    }));
+  } catch (error) { list.innerHTML = `<p>${escapeHtml(error.message)}</p>`; }
 }
 
 function setNutritionMessage(text, isError = false) { const node = document.querySelector('#nutrition-message'); if (node) { node.textContent = text; node.classList.toggle('error', isError); } }
@@ -158,6 +185,7 @@ const grid = document.querySelector('#recipe-grid');
 if (grid) {
   const searchInput = document.querySelector('#recipe-search');
   const categorySelect = document.querySelector('#category-filter');
+  const sortSelect = document.querySelector('#recipe-sort');
   const filterForm = document.querySelector('#recipe-filters');
   const count = document.querySelector('#catalog-count');
   const pagination = document.querySelector('#recipe-pagination');
@@ -182,21 +210,37 @@ if (grid) {
     const timeMax = numberValue('#time-max');
     const filtered = recipes.filter((recipe) => {
       const name = String(recipe.name || '').toLocaleLowerCase('ru');
+      const ingredients = String(recipe.ingredients || '').toLocaleLowerCase('ru');
       const calories = Number(recipe.calories);
       const time = Number(recipe.cookingTime);
-      return name.includes(query)
+      return (!query || name.includes(query) || ingredients.includes(query))
         && (!category || recipe.category === category)
         && (caloriesMin === null || calories >= caloriesMin)
         && (caloriesMax === null || calories <= caloriesMax)
         && (timeMin === null || time >= timeMin)
         && (timeMax === null || time <= timeMax);
     });
-    const pageCount = Math.ceil(filtered.length / pageSize);
+    const sorted = [...filtered].sort((a, b) => {
+      if (sortSelect.value === 'time') return Number(a.cookingTime) - Number(b.cookingTime);
+      if (sortSelect.value === 'calories') return Number(a.calories) - Number(b.calories);
+      if (sortSelect.value === 'name') return String(a.name).localeCompare(String(b.name), 'ru');
+      return 0;
+    });
+    const pageCount = Math.ceil(sorted.length / pageSize);
     currentPage = Math.min(currentPage, Math.max(pageCount, 1));
     const start = (currentPage - 1) * pageSize;
-    const pageRecipes = filtered.slice(start, start + pageSize);
-    count.textContent = filtered.length ? `Найдено блюд: ${filtered.length}` : '';
-    grid.innerHTML = pageRecipes.length ? pageRecipes.map((recipe) => `<button class="recipe-card" type="button" data-recipe-id="${recipe.id}"><img src="${escapeHtml(recipe.imageUrl)}" alt="${escapeHtml(recipe.name)}" loading="lazy"><span class="recipe-card-body"><span class="recipe-category">${escapeHtml(recipe.category)}</span><strong>${escapeHtml(recipe.name)}</strong><span class="recipe-meta">${recipe.calories} ккал <i>·</i> ${recipe.cookingTime} мин</span><span class="recipe-description">${escapeHtml(recipe.description)}</span><span class="recipe-open">Открыть рецепт ↗</span></span></button>`).join('') : '<p class="catalog-status">Ничего не найдено. Попробуйте изменить запрос или фильтры.</p>';
+    const pageRecipes = sorted.slice(start, start + pageSize);
+    count.textContent = sorted.length ? `Найдено блюд: ${sorted.length}` : 'Рецептов пока нет';
+    grid.innerHTML = pageRecipes.length ? pageRecipes.map((recipe) => `<button class="recipe-card" type="button" data-recipe-id="${recipe.id}" data-category="${escapeHtml(recipe.category)}"><img src="${escapeHtml(recipe.imageUrl)}" alt="${escapeHtml(recipe.name)}" loading="lazy"><span class="recipe-card-body"><span class="recipe-category">${escapeHtml(recipe.category)}</span><strong>${escapeHtml(recipe.name)}</strong><span class="recipe-meta">◷ ${recipe.cookingTime} мин <i>·</i> ${recipe.calories} ккал / порция</span><span class="recipe-description">${escapeHtml(recipe.description)}</span><span class="recipe-open">Открыть рецепт ↗</span></span></button>`).join('') : '<p class="catalog-status">Ничего не найдено. Попробуйте изменить запрос или фильтры.</p>';
+    grid.querySelectorAll('.recipe-card img').forEach((image) => image.addEventListener('error', () => {
+      const category = image.closest('.recipe-card')?.dataset.category || '';
+      const fallback = /напит|завтрак/i.test(category) ? 'https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=1000&q=80'
+        : /выпеч|мучн|десерт/i.test(category) ? 'https://images.unsplash.com/photo-1608198093002-ad4e005484f1?auto=format&fit=crop&w=1000&q=80'
+          : /перв|суп/i.test(category) ? 'https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=1000&q=80'
+            : 'https://www.kyrgyzstantravel.com/cdn/kg-public/cuisine_kirghize.jpg';
+      image.onerror = () => { image.hidden = true; };
+      image.src = fallback;
+    }, { once: true }));
     pagination.hidden = pageCount <= 1;
     pagination.innerHTML = pageCount > 1 ? Array.from({ length: pageCount }, (_, index) => {
       const page = index + 1;
@@ -234,7 +278,19 @@ if (grid) {
   async function openRecipe(id) {
     try {
       const recipe = await api(`/api/recipes/${id}`);
-      document.querySelector('#recipe-detail').innerHTML = `<img class="detail-image" src="${escapeHtml(recipe.imageUrl)}" alt="${escapeHtml(recipe.name)}"><div class="detail-content"><span class="recipe-category">${escapeHtml(recipe.category)}</span><h2>${escapeHtml(recipe.name)}</h2><p class="detail-description">${escapeHtml(recipe.description)}</p><div class="detail-stats"><span>◷ ${recipe.cookingTime} минут</span><span>♨ ${recipe.calories} ккал на порцию</span></div><label class="servings-control" for="servings-input">Количество людей<input id="servings-input" type="number" min="1" max="50" step="1" value="${recipe.servings}" inputmode="numeric"><small>Базовый рецепт рассчитан на ${recipe.servings} порций</small></label><h3>Ингредиенты</h3><ul id="recipe-ingredients"></ul><p id="servings-error" class="servings-error" role="status" aria-live="polite"></p><h3>Приготовление</h3><ol>${recipe.steps.split(/\r?\n/).map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ol></div>`;
+      document.querySelector('#recipe-detail').innerHTML = `<img class="detail-image" src="${escapeHtml(recipe.imageUrl)}" alt="${escapeHtml(recipe.name)}"><div class="detail-content"><span class="recipe-category">${escapeHtml(recipe.category)}</span><h2>${escapeHtml(recipe.name)}</h2><p class="detail-description">${escapeHtml(recipe.description)}</p><div class="detail-stats"><span>◷ ${recipe.cookingTime} минут</span><span>♨ ${recipe.calories} ккал на порцию</span></div><button id="favorite-recipe" class="button button-light favorite-detail" type="button">♡ В избранное</button><p id="favorite-message" class="servings-error" role="status" aria-live="polite"></p><label class="servings-control" for="servings-input">Количество людей<input id="servings-input" type="number" min="1" max="50" step="1" value="${recipe.servings}" inputmode="numeric"><small>Базовый рецепт рассчитан на ${recipe.servings} порций</small></label><h3>Ингредиенты</h3><ul id="recipe-ingredients"></ul><p id="servings-error" class="servings-error" role="status" aria-live="polite"></p><h3>Приготовление</h3><ol>${recipe.steps.split(/\r?\n/).map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ol></div>`;
+      const detailImage = document.querySelector('.detail-image');
+      detailImage.addEventListener('error', () => { detailImage.onerror = () => { detailImage.hidden = true; }; detailImage.src = 'https://www.kyrgyzstantravel.com/cdn/kg-public/cuisine_kirghize.jpg'; }, { once: true });
+      let isFavorite = false;
+      let favoritesReady = false;
+      const favoriteButton = document.querySelector('#favorite-recipe');
+      const favoriteMessage = document.querySelector('#favorite-message');
+      api('/api/user/favorites').then(items => { favoritesReady = true; isFavorite = items.some(item => String(item.id) === String(recipe.id)); favoriteButton.textContent = isFavorite ? '♥ В избранном' : '♡ В избранное'; }).catch(() => {});
+      favoriteButton.addEventListener('click', async () => {
+        if (!favoritesReady) { favoriteMessage.textContent = 'Войдите в личный кабинет, чтобы сохранять избранные рецепты.'; return; }
+        try { await api(`/api/user/favorites/${recipe.id}`, { method: isFavorite ? 'DELETE' : 'POST' }); isFavorite = !isFavorite; favoriteButton.textContent = isFavorite ? '♥ В избранном' : '♡ В избранное'; favoriteMessage.textContent = isFavorite ? 'Рецепт добавлен в избранное.' : 'Рецепт удалён из избранного.'; }
+        catch (error) { favoriteMessage.textContent = error.message.includes('Failed to fetch') ? 'Войдите в аккаунт, чтобы сохранять избранное.' : error.message; }
+      });
       renderIngredients(recipe, Number(recipe.servings));
       document.querySelector('#servings-input').addEventListener('input', (event) => {
         const input = event.currentTarget;
@@ -253,7 +309,8 @@ if (grid) {
 
   filterForm.addEventListener('input', () => { currentPage = 1; renderRecipes(); });
   filterForm.addEventListener('change', () => { currentPage = 1; renderRecipes(); });
-  filterForm.addEventListener('reset', () => { currentPage = 1; requestAnimationFrame(renderRecipes); });
+  sortSelect.addEventListener('change', () => { currentPage = 1; renderRecipes(); });
+  filterForm.addEventListener('reset', () => { currentPage = 1; sortSelect.value = 'recommended'; requestAnimationFrame(renderRecipes); });
   recipeDialog.querySelector('.dialog-close').addEventListener('click', () => recipeDialog.close());
   recipeDialog.addEventListener('click', (event) => { if (event.target === recipeDialog) recipeDialog.close(); });
   api('/api/recipes').then((items) => {

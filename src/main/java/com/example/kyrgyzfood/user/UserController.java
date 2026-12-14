@@ -62,13 +62,18 @@ public class UserController {
     }
 
     @GetMapping("/recommendations")
-    public List<RecipeResponse> recommendations(Authentication authentication, @RequestParam(defaultValue = "0") int offset) {
+    public List<RecipeResponse> recommendations(Authentication authentication, @RequestParam(defaultValue = "0") int offset,
+                                                @RequestParam(defaultValue = "ANY") String occasion) {
         AppUser user = authService.findByEmail(authentication.getName());
-        int target = 450;
+        String goal = user.getNutritionGoal();
+        if (!List.of("ANY", "FAMILY", "FRIENDS").contains(occasion)) throw bad("Выберите повод для подбора блюд");
+        int target = "MAINTAIN".equals(goal) ? 500 : "GAIN".equals(goal) ? 650 : 400;
         if (user.getLastCalculation() != null) {
-            try { target = mapper.readTree(user.getLastCalculation()).path("mealCalories").asInt(target); } catch (Exception ignored) {}
-        } else if ("MAINTAIN".equals(user.getNutritionGoal())) target = 500;
-        else if ("GAIN".equals(user.getNutritionGoal())) target = 650;
+            try {
+                var calculation = mapper.readTree(user.getLastCalculation());
+                if (goal != null && goal.equals(calculation.path("goal").asText())) target = calculation.path("mealCalories").asInt(target);
+            } catch (Exception ignored) {}
+        }
         final int caloriesTarget = target;
         var excluded = tokens(user.getExcludedIngredients());
         var categories = tokens(user.getPreferredCategories());
@@ -76,10 +81,27 @@ public class UserController {
                 .filter(r -> user.getMaxCookingTime() == null || r.cookingTime() <= user.getMaxCookingTime())
                 .filter(r -> excluded.stream().noneMatch(term -> (r.name()+" "+r.ingredients()+" "+r.description()).toLowerCase(Locale.ROOT).contains(term)))
                 .filter(r -> categories.isEmpty() || categories.contains(r.category().toLowerCase(Locale.ROOT)))
-                .sorted(java.util.Comparator.comparingInt((RecipeResponse r) -> Math.abs(r.calories() - caloriesTarget)).thenComparing(RecipeResponse::name))
+                .filter(r -> goal == null || !"LOSE".equals(goal) || r.calories() <= 450)
+                .filter(r -> goal == null || !"MAINTAIN".equals(goal) || (r.calories() >= 300 && r.calories() <= 700))
+                .filter(r -> goal == null || !"GAIN".equals(goal) || r.calories() >= 600)
+                .sorted(java.util.Comparator.<RecipeResponse>comparingInt(r -> occasionScore(r, occasion)).reversed()
+                        .thenComparingInt(r -> Math.abs(r.calories() - caloriesTarget)).thenComparing(RecipeResponse::name))
                 .toList();
         if (offset < 0) throw bad("Смещение списка не может быть отрицательным");
         return candidates.stream().skip(offset).limit(6).toList();
+    }
+
+    private int occasionScore(RecipeResponse recipe, String occasion) {
+        if ("ANY".equals(occasion)) return 0;
+        String text = (recipe.name()+" "+recipe.category()+" "+recipe.description()).toLowerCase(Locale.ROOT);
+        int score = recipe.servings() != null && recipe.servings() >= 4 ? 2 : 0;
+        if ("FAMILY".equals(occasion)) {
+            if (List.of("плов", "бешбармак", "куурдак", "манты", "лагман", "горяч", "основн", "втор").stream().anyMatch(text::contains)) score += 3;
+        } else if ("FRIENDS".equals(occasion)) {
+            if (List.of("закуск", "салат", "выпеч", "самса", "боорсок", "слад", "десерт", "напит", "чай", "пирог").stream().anyMatch(text::contains)) score += 3;
+            if (List.of("плов", "бешбармак", "манты", "куурдак").stream().anyMatch(text::contains)) score += 1;
+        }
+        return score;
     }
 
     private NutritionDtos.ProfileResponse response(AppUser u) throws Exception {

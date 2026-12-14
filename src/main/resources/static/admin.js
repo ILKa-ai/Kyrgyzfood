@@ -9,6 +9,8 @@ let editingId = null;
 let recipes = [];
 let categories = [];
 let ingredients = [];
+let activeAdminId = null;
+let currentUserQuery = '';
 const ingredientRows = document.querySelector('#recipe-ingredient-rows');
 
 function escapeAdminHtml(value) {
@@ -49,10 +51,35 @@ async function loadRecipes() {
 }
 
 async function loadUsers(query = '') {
+  currentUserQuery = query;
   const users = await adminApi(`/api/admin/users?q=${encodeURIComponent(query)}`);
   userList.innerHTML = users.length ? `
-    <div class="admin-user-row admin-user-head"><span>Имя</span><span>E-mail</span><span>Роль</span><span>Дата регистрации</span></div>
-    ${users.map((user) => `<div class="admin-user-row"><span>${escapeAdminHtml(user.name)}</span><span>${escapeAdminHtml(user.email)}</span><span>${user.role === 'ADMIN' ? 'Администратор' : 'Пользователь'}</span><span>${new Date(user.createdAt).toLocaleDateString('ru')}</span></div>`).join('')}` : '<p>Пользователи не найдены.</p>';
+    <div class="admin-user-row admin-user-head"><span>Имя</span><span>E-mail</span><span>Роль</span><span>Дата регистрации</span><span>Действия</span></div>
+    ${users.map((user) => `<div class="admin-user-row" data-user-row="${user.id}"><span>${escapeAdminHtml(user.name)}</span><span>${escapeAdminHtml(user.email)}</span><span>${user.role === 'ADMIN' ? 'Администратор' : 'Пользователь'}</span><span>${new Date(user.createdAt).toLocaleDateString('ru')}</span><span>${user.id === activeAdminId ? '<small>Текущий аккаунт</small>' : `<button class="text-button" type="button" data-edit-user="${user.id}">Изменить</button>`}</span></div>`).join('')}` : '<p>Пользователи не найдены.</p>';
+  userList.querySelectorAll('[data-edit-user]').forEach((button) => button.addEventListener('click', () => {
+    const user = users.find((item) => String(item.id) === button.dataset.editUser);
+    const row = button.closest('[data-user-row]');
+    if (!user || !row) return;
+    row.innerHTML = `<form class="admin-user-edit" data-user-edit-form>
+      <label>Имя<input name="name" required minlength="2" maxlength="100" value="${escapeAdminHtml(user.name)}"></label>
+      <label>E-mail<input name="email" type="email" required maxlength="254" value="${escapeAdminHtml(user.email)}"></label>
+      <label>Роль<select name="role"><option value="USER" ${user.role === 'USER' ? 'selected' : ''}>Пользователь</option><option value="ADMIN" ${user.role === 'ADMIN' ? 'selected' : ''}>Администратор</option></select></label>
+      <div class="admin-user-edit-actions"><button class="button button-dark" type="submit">Сохранить</button><button class="button button-light" type="button" data-cancel-user-edit>Отмена</button></div>
+    </form>`;
+    const form = row.querySelector('[data-user-edit-form]');
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const save = form.querySelector('[type="submit"]');
+      save.disabled = true;
+      try {
+        const data = Object.fromEntries(new FormData(form));
+        await adminApi(`/api/admin/users/${user.id}`, {method:'PUT', body:JSON.stringify(data)});
+        await loadUsers(currentUserQuery);
+        showStatus('Данные пользователя сохранены.');
+      } catch (error) { showStatus(error.message, true); save.disabled = false; }
+    });
+    form.querySelector('[data-cancel-user-edit]').addEventListener('click', () => loadUsers(currentUserQuery));
+  }));
 }
 
 async function loadCatalog() {
@@ -244,6 +271,7 @@ adminApi('/api/auth/me').then((user) => {
     showStatus('Эта страница доступна только администратору.', true);
     return;
   }
+  activeAdminId = user.id;
   showStatus(`Вы вошли как ${user.name}.`);
   adminContent.hidden = false;
   return Promise.all([loadRecipes(), loadUsers(), loadCatalog()]);
