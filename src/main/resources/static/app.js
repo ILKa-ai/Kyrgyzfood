@@ -231,15 +231,9 @@ if (grid) {
     const start = (currentPage - 1) * pageSize;
     const pageRecipes = sorted.slice(start, start + pageSize);
     count.textContent = sorted.length ? `Найдено блюд: ${sorted.length}` : 'Рецептов пока нет';
-    grid.innerHTML = pageRecipes.length ? pageRecipes.map((recipe) => `<button class="recipe-card" type="button" data-recipe-id="${recipe.id}" data-category="${escapeHtml(recipe.category)}"><img src="${escapeHtml(recipe.imageUrl)}" alt="${escapeHtml(recipe.name)}" loading="lazy"><span class="recipe-card-body"><span class="recipe-category">${escapeHtml(recipe.category)}</span><strong>${escapeHtml(recipe.name)}</strong><span class="recipe-meta">◷ ${recipe.cookingTime} мин <i>·</i> ${recipe.calories} ккал / порция</span><span class="recipe-description">${escapeHtml(recipe.description)}</span><span class="recipe-open">Открыть рецепт ↗</span></span></button>`).join('') : '<p class="catalog-status">Ничего не найдено. Попробуйте изменить запрос или фильтры.</p>';
+    grid.innerHTML = pageRecipes.length ? pageRecipes.map((recipe) => `<button class="recipe-card" type="button" data-recipe-id="${recipe.id}" data-category="${escapeHtml(recipe.category)}"><img src="${escapeHtml(recipe.imageUrl)}" alt="${escapeHtml(recipe.name)}" loading="lazy"><span class="recipe-card-body"><span class="recipe-category">${escapeHtml(recipe.category)}</span><strong>${escapeHtml(recipe.name)}</strong><span class="recipe-meta">◷ ${recipe.cookingTime} мин <i>·</i> ${recipe.calories} ккал / порция</span><span class="dish-price">${recipe.costPerServing == null ? 'Цена уточняется' : '≈ ' + recipe.costPerServing.toLocaleString('ru-RU') + ' сом / порция'}</span><span class="recipe-description">${escapeHtml(recipe.description)}</span><span class="recipe-open">Открыть рецепт ↗</span></span></button>`).join('') : '<p class="catalog-status">Ничего не найдено. Попробуйте изменить запрос или фильтры.</p>';
     grid.querySelectorAll('.recipe-card img').forEach((image) => image.addEventListener('error', () => {
-      const category = image.closest('.recipe-card')?.dataset.category || '';
-      const fallback = /напит|завтрак/i.test(category) ? 'https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=1000&q=80'
-        : /выпеч|мучн|десерт/i.test(category) ? 'https://images.unsplash.com/photo-1608198093002-ad4e005484f1?auto=format&fit=crop&w=1000&q=80'
-          : /перв|суп/i.test(category) ? 'https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=1000&q=80'
-            : 'https://www.kyrgyzstantravel.com/cdn/kg-public/cuisine_kirghize.jpg';
-      image.onerror = () => { image.hidden = true; };
-      image.src = fallback;
+      image.src = '/kyrgyz-table-fallback.svg';
     }, { once: true }));
     pagination.hidden = pageCount <= 1;
     pagination.innerHTML = pageCount > 1 ? Array.from({ length: pageCount }, (_, index) => {
@@ -269,18 +263,151 @@ if (grid) {
   }
 
   function renderIngredients(recipe, people) {
+    const cost = document.querySelector('#dish-cost');
+    const format = amount => amount.toLocaleString('ru-RU', {maximumFractionDigits:2}) + ' сом';
+    cost.textContent = recipe.totalCost == null ? 'Стоимость уточняется'
+      : `Примерно ${format(recipe.totalCost * people / recipe.servings)} на всех · ${format(recipe.costPerServing)} за порцию`;
     const ingredientsList = document.querySelector('#recipe-ingredients');
     ingredientsList.innerHTML = recipe.ingredients.split(/\r?\n/)
-      .map((line) => `<li>${escapeHtml(scaleIngredient(line, people, Number(recipe.servings)))}</li>`)
+      .map((line, index) => {
+        const price = recipe.ingredientItems?.[index]?.cost;
+        const suffix = price == null ? '' : ' · ' + format(price * people / recipe.servings);
+        return '<li>' + escapeHtml(scaleIngredient(line, people, Number(recipe.servings))) + suffix + '</li>';
+      })
       .join('');
+  }
+
+  let timerAudio;
+
+  function enableTimerSound() {
+    try {
+      timerAudio ??= new AudioContext();
+      timerAudio.resume().catch(() => {});
+    } catch {
+      // В браузерах без Web Audio остаётся сообщение на экране.
+    }
+  }
+
+  function playTimerSound() {
+    if (timerAudio?.state !== 'running') return;
+    const now = timerAudio.currentTime;
+    [660, 880, 1100].forEach((frequency, index) => {
+      const tone = timerAudio.createOscillator();
+      const volume = timerAudio.createGain();
+      const time = now + index * 0.35;
+      tone.frequency.value = frequency;
+      volume.gain.setValueAtTime(0, time);
+      volume.gain.linearRampToValueAtTime(0.25, time + 0.015);
+      volume.gain.exponentialRampToValueAtTime(0.001, time + 0.5);
+      tone.connect(volume).connect(timerAudio.destination);
+      tone.start(time);
+      tone.stop(time + 0.51);
+    });
+  }
+
+  function openKitchen(name, steps) {
+    const kitchen = document.querySelector('#kitchen');
+    const prev = kitchen.querySelector('#cook-prev');
+    const next = kitchen.querySelector('#cook-next');
+    const timer = kitchen.querySelector('#cook-timer');
+    const minutes = kitchen.querySelector('#cook-minutes');
+    const start = kitchen.querySelector('#cook-start');
+    const clock = kitchen.querySelector('#cook-clock');
+    const notice = kitchen.querySelector('#cook-alert');
+    let index = 0;
+    let interval;
+    let remaining = 0;
+    let deadline = 0;
+
+    function displayStep() {
+      kitchen.querySelector('#cook-progress').textContent = `Шаг ${index + 1} из ${steps.length}`;
+      kitchen.querySelector('#cook-step').textContent = steps[index];
+      prev.disabled = index === 0;
+      next.textContent = index === steps.length - 1 ? 'Готово' : 'Далее';
+      kitchen.scrollTop = 0;
+    }
+
+    function displayClock(ms) {
+      const seconds = Math.ceil(ms / 1000);
+      clock.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+    }
+
+    function stopTimer() {
+      clearInterval(interval);
+      interval = null;
+      remaining = 0;
+      minutes.disabled = false;
+      start.textContent = 'Запустить';
+      notice.textContent = '';
+      if (minutes.validity.valid) displayClock(minutes.valueAsNumber * 60000);
+      else clock.textContent = "—";
+    }
+
+    function tick() {
+      remaining = Math.max(0, deadline - Date.now());
+      if (!remaining) {
+        stopTimer();
+        notice.textContent = 'Время вышло!';
+        playTimerSound();
+      }
+      displayClock(remaining);
+    }
+
+    timer.onsubmit = event => {
+      event.preventDefault();
+      if (interval) {
+        tick();
+        if (!remaining) return;
+        clearInterval(interval);
+        interval = null;
+        start.textContent = 'Продолжить';
+        return;
+      }
+      notice.textContent = '';
+      enableTimerSound();
+      deadline = Date.now() + (remaining || minutes.valueAsNumber * 60000);
+      minutes.disabled = true;
+      start.textContent = 'Пауза';
+      interval = setInterval(tick, 250);
+      tick();
+    };
+    timer.onreset = event => {
+      event.preventDefault();
+      stopTimer();
+    };
+    minutes.oninput = () => {
+      if (minutes.validity.valid) displayClock(minutes.valueAsNumber * 60000);
+      else clock.textContent = '—';
+      notice.textContent = '';
+    };
+    prev.onclick = () => {
+      index--;
+      displayStep();
+    };
+    next.onclick = () => {
+      if (index === steps.length - 1) return kitchen.close();
+      index++;
+      displayStep();
+    };
+    kitchen.querySelector('#cook-return').onclick = () => kitchen.close();
+    kitchen.onclose = stopTimer;
+    kitchen.querySelector('#cook-title').textContent = name;
+    minutes.value = 5;
+    stopTimer();
+    displayStep();
+    kitchen.showModal();
   }
 
   async function openRecipe(id) {
     try {
       const recipe = await api(`/api/recipes/${id}`);
-      document.querySelector('#recipe-detail').innerHTML = `<img class="detail-image" src="${escapeHtml(recipe.imageUrl)}" alt="${escapeHtml(recipe.name)}"><div class="detail-content"><span class="recipe-category">${escapeHtml(recipe.category)}</span><h2>${escapeHtml(recipe.name)}</h2><p class="detail-description">${escapeHtml(recipe.description)}</p><div class="detail-stats"><span>◷ ${recipe.cookingTime} минут</span><span>♨ ${recipe.calories} ккал на порцию</span></div><button id="favorite-recipe" class="button button-light favorite-detail" type="button">♡ В избранное</button><p id="favorite-message" class="servings-error" role="status" aria-live="polite"></p><label class="servings-control" for="servings-input">Количество людей<input id="servings-input" type="number" min="1" max="50" step="1" value="${recipe.servings}" inputmode="numeric"><small>Базовый рецепт рассчитан на ${recipe.servings} порций</small></label><h3>Ингредиенты</h3><ul id="recipe-ingredients"></ul><p id="servings-error" class="servings-error" role="status" aria-live="polite"></p><h3>Приготовление</h3><ol>${recipe.steps.split(/\r?\n/).map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ol></div>`;
+      document.querySelector('#recipe-detail').innerHTML = `<img class="detail-image" src="${escapeHtml(recipe.imageUrl)}" alt="${escapeHtml(recipe.name)}"><div class="detail-content"><span class="recipe-category">${escapeHtml(recipe.category)}</span><h2>${escapeHtml(recipe.name)}</h2><p class="detail-description">${escapeHtml(recipe.description)}</p><div class="detail-stats"><span>◷ ${recipe.cookingTime} минут</span><span>♨ ${recipe.calories} ккал на порцию</span></div><button id="cook-open" class="button button-dark" type="button">Приготовить</button> <button id="favorite-recipe" class="button button-light favorite-detail" type="button">♡ В избранное</button><p id="favorite-message" class="servings-error" role="status" aria-live="polite"></p><label class="servings-control" for="servings-input">Количество людей<input id="servings-input" type="number" min="1" max="50" step="1" value="${recipe.servings}" inputmode="numeric"><small>Базовый рецепт рассчитан на ${recipe.servings} порций</small></label><p id="dish-cost" class="dish-price" aria-live="polite"></p><h3>Ингредиенты</h3><ul id="recipe-ingredients"></ul><p id="servings-error" class="servings-error" role="status" aria-live="polite"></p><h3>Приготовление</h3><ol>${recipe.steps.split(/\r?\n/).map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ol></div>`;
+      const steps = recipe.steps.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+      const cookButton = document.querySelector('#cook-open');
+      cookButton.disabled = !steps.length;
+      cookButton.onclick = () => openKitchen(recipe.name, steps);
       const detailImage = document.querySelector('.detail-image');
-      detailImage.addEventListener('error', () => { detailImage.onerror = () => { detailImage.hidden = true; }; detailImage.src = 'https://www.kyrgyzstantravel.com/cdn/kg-public/cuisine_kirghize.jpg'; }, { once: true });
+      detailImage.addEventListener('error', () => { detailImage.src = '/kyrgyz-table-fallback.svg'; }, { once: true });
       let isFavorite = false;
       let favoritesReady = false;
       const favoriteButton = document.querySelector('#favorite-recipe');

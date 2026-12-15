@@ -63,7 +63,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/user/**").hasAnyRole("USER", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/recipes", "/api/recipes/**").permitAll()
                         .requestMatchers("/api/recipes/**").hasRole("ADMIN")
-                        .requestMatchers("/", "/index.html", "/account.html", "/recommendations.html", "/meal-plan.html", "/style.css", "/app.js", "/recommendations.js", "/admin.js", "/meal-plan.js", "/kyrgyz-table-fallback.svg", "/favicon.ico").permitAll()
+                        .requestMatchers("/", "/index.html", "/account.html", "/recommendations.html", "/meal-plan.html", "/style.css", "/app.js", "/recommendations.js", "/admin.js", "/meal-plan.js", "/dishes/**", "/kyrgyz-table-fallback.svg", "/favicon.ico").permitAll()
                         .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated())
                 .csrf(csrf -> csrf.ignoringRequestMatchers("/api/auth/register", "/api/auth/login"))

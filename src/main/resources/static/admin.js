@@ -89,7 +89,10 @@ async function loadCatalog() {
   categorySelect.innerHTML = '<option value="">Выберите категорию</option>' + categories.map((c) => `<option value="${escapeAdminHtml(c.name)}">${escapeAdminHtml(c.name)}</option>`).join('');
   if (categories.some((c) => c.name === selected)) categorySelect.value = selected;
   document.querySelector('#category-list').innerHTML = categories.length ? categories.map((c) => `<div class="admin-row"><input aria-label="Название категории" data-catalog-name="category" data-id="${c.id}" value="${escapeAdminHtml(c.name)}"><div class="admin-row-actions"><button class="text-button" data-save-catalog="category" data-id="${c.id}">Сохранить</button><button class="text-button danger" data-delete-catalog="category" data-id="${c.id}">Удалить</button></div></div>`).join('') : '<p>Категорий пока нет.</p>';
-  document.querySelector('#ingredient-list').innerHTML = ingredients.length ? ingredients.map((i) => `<div class="admin-row"><input aria-label="Название ингредиента" data-catalog-name="ingredient" data-id="${i.id}" value="${escapeAdminHtml(i.name)}"><div class="admin-row-actions"><button class="text-button" data-save-catalog="ingredient" data-id="${i.id}">Сохранить</button><button class="text-button danger" data-delete-catalog="ingredient" data-id="${i.id}">Удалить</button></div></div>`).join('') : '<p>Ингредиентов пока нет.</p>';
+  document.querySelector('#ingredient-list').innerHTML = ingredients.length ? ingredients.map((i) => `<div class="admin-row"><input aria-label="Название ингредиента" data-catalog-name="ingredient" data-id="${i.id}" value="${escapeAdminHtml(i.name)}">
+    <label>Цена, сом<input type="number" name="price" min="0" max="9999999999.99" step="0.01" required value="${i.price ?? ''}"></label>
+    <label>За единицу<input name="priceUnit" required maxlength="40" list="price-units" value="${escapeAdminHtml(i.priceUnit)}"></label>
+    <div class="admin-row-actions"><button class="text-button" data-save-catalog="ingredient" data-id="${i.id}">Сохранить</button><button class="text-button danger" data-delete-catalog="ingredient" data-id="${i.id}">Удалить</button></div></div>`).join('') : '<p>Ингредиентов пока нет.</p>';
   const currentRows = [...ingredientRows.querySelectorAll('[data-ingredient-row]')].map((row) => ({
     ingredientId: row.querySelector('[data-field="ingredientId"]').value,
     quantity: row.querySelector('[data-field="quantity"]').value,
@@ -179,7 +182,7 @@ async function submitCatalog(event, kind) {
   event.preventDefault();
   const form = event.currentTarget;
   try {
-    await adminApi(`/api/admin/${kind === 'category' ? 'categories' : 'ingredients'}`, { method: 'POST', body: JSON.stringify({ name: new FormData(form).get('name') }) });
+    await adminApi(`/api/admin/${kind === 'category' ? 'categories' : 'ingredients'}`, { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(form))) });
     form.reset(); await loadCatalog(); showStatus(kind === 'category' ? 'Категория добавлена.' : 'Ингредиент добавлен.');
   } catch (error) { showStatus(error.message, true); }
 }
@@ -193,7 +196,14 @@ document.querySelector('#admin-content').addEventListener('click', async (event)
     if (save) {
       const kind = save.dataset.saveCatalog;
       const input = document.querySelector(`[data-catalog-name="${kind}"][data-id="${save.dataset.id}"]`);
-      await adminApi(`/api/admin/${kind === 'category' ? 'categories' : 'ingredients'}/${save.dataset.id}`, { method: 'PUT', body: JSON.stringify({ name: input.value }) });
+      const payload = {name: input.value};
+      if (kind === 'ingredient') {
+        for (const field of save.closest('.admin-row').querySelectorAll('[name]')) {
+          if (!field.reportValidity()) return;
+          payload[field.name] = field.value;
+        }
+      }
+      await adminApi(`/api/admin/${kind === 'category' ? 'categories' : 'ingredients'}/${save.dataset.id}`, { method: 'PUT', body: JSON.stringify(payload) });
       await Promise.all([loadCatalog(), loadRecipes()]); showStatus('Изменения сохранены.');
     } else if (remove) {
       const kind = remove.dataset.deleteCatalog;

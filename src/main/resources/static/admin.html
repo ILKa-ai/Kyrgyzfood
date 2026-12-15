@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f3eb">
   <title>Администрирование — KyrgyzFood</title>
-  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/style.css?v=17">
 </head>
 <body class="admin-page">
   <header class="topbar">
@@ -21,7 +21,7 @@
           <form id="recipe-form" class="admin-form">
             <label>Название<input name="name" required maxlength="150"></label>
             <label>Категория<select name="category" id="recipe-category" required><option value="">Сначала добавьте категорию</option></select></label>
-            <label>Ссылка на фото<input name="imageUrl" type="url" required maxlength="500"></label>
+            <label>Ссылка на фото<input name="imageUrl" type="text" pattern="(https?://|/dishes/).+" title="Ссылка http или https либо путь /dishes/" required maxlength="500"></label>
             <label>Описание<textarea name="description" required maxlength="1000" rows="3"></textarea></label>
             <div class="admin-number-row"><label>Ккал<input name="calories" type="number" min="1" required></label><label>Время, мин<input name="cookingTime" type="number" min="1" required></label><label>Порций<input name="servings" type="number" min="1" required></label></div>
             <fieldset class="admin-ingredient-fieldset"><legend>Ингредиенты</legend><div id="recipe-ingredient-rows" class="recipe-ingredient-rows"></div><button class="button button-light" id="add-recipe-ingredient" type="button">＋ Добавить ингредиент</button><small>Выбирайте ингредиенты из справочника. Чтобы добавить новый, сначала внесите его в раздел «Ингредиенты» ниже.</small></fieldset>
@@ -36,7 +36,9 @@
       </div>
       <div class="admin-columns">
         <section class="admin-card"><h2>Категории</h2><form id="category-form" class="admin-search"><input name="name" required maxlength="80" placeholder="Название категории"><button class="button button-dark" type="submit">Добавить</button></form><div id="category-list" class="admin-list"></div></section>
-        <section class="admin-card"><h2>Ингредиенты</h2><form id="ingredient-form" class="admin-search"><input name="name" required maxlength="150" placeholder="Название ингредиента"><button class="button button-dark" type="submit">Добавить</button></form><div id="ingredient-list" class="admin-list"></div></section>
+        <section class="admin-card"><h2>Ингредиенты</h2><p>Укажите цену в сомах за единицу. Для приправ без количества выберите «рецепт».</p>
+        <datalist id="price-units"><option>кг</option><option>л</option><option>шт.</option><option>пучок</option><option>м</option><option>ч. л.</option><option>ст. л.</option><option>рецепт</option></datalist>
+        <form id="ingredient-form" class="admin-search"><input name="name" required maxlength="150" placeholder="Название ингредиента"><input type="number" name="price" min="0" max="9999999999.99" step="0.01" required placeholder="Цена, сом"><input name="priceUnit" required maxlength="40" list="price-units" placeholder="За кг, л, шт.…"><button class="button button-dark" type="submit">Добавить</button></form><div id="ingredient-list" class="admin-list"></div></section>
       </div>
       <section class="admin-card admin-users">
         <h2>Пользователи</h2>
@@ -46,7 +48,7 @@
     </section>
   </main>
   <footer><a class="brand" href="/"><span class="brand-mark">К</span><span>Kyrgyz<span class="brand-accent">Food</span></span></a><span>Администрирование</span></footer>
-  <script src="/app.js?v=10" defer></script>
-  <script src="/admin.js?v=5" defer></script>
+  <script src="/app.js?v=18" defer></script>
+  <script src="/admin.js?v=18" defer></script>
 </body>
 </html>

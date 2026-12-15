@@ -63,7 +63,9 @@ public class UserController {
 
     @GetMapping("/recommendations")
     public List<RecipeResponse> recommendations(Authentication authentication, @RequestParam(defaultValue = "0") int offset,
-                                                @RequestParam(defaultValue = "ANY") String occasion) {
+                                                @RequestParam(defaultValue = "ANY") String occasion,
+                                                @RequestParam(required = false) java.math.BigDecimal budget) {
+        if (budget != null && budget.signum() < 0) throw bad("Бюджет должен быть неотрицательным");
         AppUser user = authService.findByEmail(authentication.getName());
         String goal = user.getNutritionGoal();
         if (!List.of("ANY", "FAMILY", "FRIENDS").contains(occasion)) throw bad("Выберите повод для подбора блюд");
@@ -78,6 +80,7 @@ public class UserController {
         var excluded = tokens(user.getExcludedIngredients());
         var categories = tokens(user.getPreferredCategories());
         var candidates = recipes.list().stream()
+                .filter(r -> budget == null || (r.costPerServing() != null && r.costPerServing().compareTo(budget) <= 0))
                 .filter(r -> user.getMaxCookingTime() == null || r.cookingTime() <= user.getMaxCookingTime())
                 .filter(r -> excluded.stream().noneMatch(term -> (r.name()+" "+r.ingredients()+" "+r.description()).toLowerCase(Locale.ROOT).contains(term)))
                 .filter(r -> categories.isEmpty() || categories.contains(r.category().toLowerCase(Locale.ROOT)))

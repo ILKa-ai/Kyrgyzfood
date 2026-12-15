@@ -31,6 +31,7 @@ public class RecipeCatalogMigration implements ApplicationRunner {
             }
             if(!rows.isEmpty()) recipe.setIngredientItems(rows);
         }
+        ingredients.findAll().forEach(IngredientPricing::initialize);
         recipes.flush();
     }
 }

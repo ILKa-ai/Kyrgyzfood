@@ -1,5 +1,7 @@
 const recommendationGrid = document.querySelector('#recommendation-grid');
 const recommendationStatus = document.querySelector('#recommendation-status');
+const budgetInput = document.querySelector('#recommendation-budget');
+let latestRequest;
 let recommendationOffset = 0;
 let favoriteIds = new Set();
 
@@ -8,6 +10,9 @@ function recommendationEscape(value) {
 }
 
 async function loadRecommendationPage(showMore = false) {
+  latestRequest?.abort();
+  latestRequest = new AbortController();
+  if (!budgetInput.reportValidity()) return;
   if (showMore) recommendationOffset = recommendationOffset === 0 ? 6 : 0;
   const variantsButton = document.querySelector('#reload-recommendations');
   variantsButton.disabled = true;
@@ -15,7 +20,9 @@ async function loadRecommendationPage(showMore = false) {
   recommendationGrid.innerHTML = '';
   try {
     const occasion = document.querySelector('#recommendation-occasion').value;
-    const response = await fetch(`/api/user/recommendations?offset=${recommendationOffset}&occasion=${occasion}`, { credentials: 'same-origin' });
+    const query = new URLSearchParams({offset:recommendationOffset, occasion});
+    if (budgetInput.value) query.set('budget', budgetInput.value);
+    const response = await fetch('/api/user/recommendations?' + query, { signal: latestRequest.signal, credentials: 'same-origin' });
     if (response.status === 401 || response.status === 403) {
       recommendationStatus.innerHTML = 'Чтобы получить персональный подбор, <a href="/account.html">войдите в личный кабинет</a>.';
       return;
@@ -23,7 +30,7 @@ async function loadRecommendationPage(showMore = false) {
     if (!response.ok) throw new Error('Не удалось получить рекомендации. Попробуйте ещё раз.');
     const recipes = await response.json();
     if (!recipes.length) {
-      recommendationStatus.textContent = 'Других подходящих блюд нет. Измените параметры или вернитесь к лучшим совпадениям.';
+      recommendationStatus.textContent = !recommendationOffset && budgetInput.value ? 'Нет подходящих блюд. Увеличьте бюджет или измените предпочтения.' : 'Других подходящих блюд нет. Измените параметры или вернитесь к лучшим совпадениям.';
       variantsButton.textContent = 'Вернуться к лучшим совпадениям';
       variantsButton.disabled = recommendationOffset === 0;
       return;
@@ -36,6 +43,7 @@ async function loadRecommendationPage(showMore = false) {
       <div class="recommendation-card-body"><span class="recipe-category">${recommendationEscape(recipe.category)}</span>
         <div class="recommendation-card-title"><h2>${recommendationEscape(recipe.name)}</h2><button class="favorite-toggle${favoriteIds.has(recipe.id) ? ' active' : ''}" type="button" data-favorite="${recipe.id}" aria-pressed="${favoriteIds.has(recipe.id)}" aria-label="${favoriteIds.has(recipe.id) ? 'Убрать из избранного' : 'Добавить в избранное'}">${favoriteIds.has(recipe.id) ? '♥' : '♡'}</button></div><p>${recommendationEscape(recipe.description)}</p>
         <div class="recommendation-stats"><span>${recipe.calories} ккал / порция</span><span>${recipe.cookingTime} мин</span></div>
+        <p class="dish-price">${recipe.costPerServing == null ? 'Цена уточняется' : '≈ ' + recipe.costPerServing.toLocaleString('ru-RU') + ' сом за порцию'}</p>
         <details><summary>Состав блюда</summary><p>${recommendationEscape(recipe.ingredients).replace(/\n/g, '<br>')}</p></details>
       </div></article>`).join('');
     recommendationGrid.querySelectorAll('[data-favorite]').forEach(button => button.addEventListener('click', async () => {
@@ -51,11 +59,16 @@ async function loadRecommendationPage(showMore = false) {
       } catch (error) { recommendationStatus.textContent = error.message; }
     }));
   } catch (error) {
+    if (error.name === 'AbortError') return;
     recommendationStatus.textContent = error.message || 'Не удалось получить рекомендации.';
     variantsButton.disabled = false;
   }
 }
 
+budgetInput.addEventListener('input', () => {
+  recommendationOffset = 0;
+  loadRecommendationPage();
+});
 document.querySelector('#reload-recommendations')?.addEventListener('click', () => loadRecommendationPage(true));
 document.querySelector('#recommendation-occasion')?.addEventListener('change', () => { recommendationOffset = 0; loadRecommendationPage(); });
 fetch('/api/user/favorites', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : []).then(items => { favoriteIds = new Set(items.map(r => r.id)); loadRecommendationPage(); }).catch(() => loadRecommendationPage());
